@@ -3,7 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In to Workspace - Nordic CRM</title>
+
+    <title>Sign In | SveaLedger — Swedish Freelancer Invoicing & VAT Workspace</title>
+    <meta name="description" content="Sign in to your SveaLedger workspace to manage clients, SEK & EUR invoices, 25% MOMS, EU reverse charge, and AI receipt OCR for freelancers and small businesses in Sweden.">
+    <meta name="keywords" content="SveaLedger login, sign in SveaLedger, Swedish freelancer invoicing, Enskild firma workspace, SEK EUR billing, MOMS receipt OCR">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://saa-signup.pages.dev/login.html">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SveaLedger">
+    <meta property="og:title" content="Sign In | SveaLedger Workspace">
+    <meta property="og:description" content="Sign in to access your SveaLedger client, project, invoice, and VAT receipt workspace for Sweden.">
+    <meta property="og:url" content="https://saa-signup.pages.dev/login.html">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Sign In | SveaLedger">
+    <meta name="twitter:description" content="Access your SveaLedger workspace for SEK & EUR billing, MOMS tracking, and AI receipt OCR.">
+
+    <!-- Structured Data (WebPage) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Sign In to SveaLedger",
+      "url": "https://saa-signup.pages.dev/login.html",
+      "description": "Sign in to your SveaLedger account for Swedish freelancers, Enskild firma owners, and small ABs.",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "SveaLedger",
+        "url": "https://saa-signup.pages.dev/"
+      }
+    }
+    </script>
+
     <style>
         :root {
             --bg-canvas: #F4F6F9;
@@ -45,42 +79,44 @@
             padding: 28px 18px;
             -webkit-font-smoothing: antialiased;
         }
-.password-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
 
-.password-wrap input {
-    padding-right: 44px;
-}
+        .password-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
 
-.toggle-password-btn {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 30px;
-    height: 30px;
-    margin-top: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--text-muted);
-    box-shadow: none;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
+        .password-wrap input {
+            padding-right: 44px;
+        }
 
-.toggle-password-btn:hover:not(:disabled) {
-    background: #F1F5F9;
-    color: var(--text-primary);
-}
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            margin-top: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--text-muted);
+            box-shadow: none;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-.toggle-password-btn:active:not(:disabled) {
-    transform: translateY(-50%) scale(0.96);
-}
+        .toggle-password-btn:hover:not(:disabled) {
+            background: #F1F5F9;
+            color: var(--text-primary);
+        }
+
+        .toggle-password-btn:active:not(:disabled) {
+            transform: translateY(-50%) scale(0.96);
+        }
+
         .auth-shell {
             width: 100%;
             max-width: 940px;
@@ -222,7 +258,7 @@
             margin-bottom: 28px;
         }
 
-        .logo {
+        h1.logo {
             font-size: 24px;
             font-weight: 700;
             color: var(--text-primary);
@@ -333,6 +369,18 @@
             text-decoration: underline;
         }
 
+        .legal-links {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .legal-links a {
+            color: var(--text-secondary);
+            text-decoration: underline;
+        }
+
         @media (max-width: 820px) {
             .auth-shell {
                 max-width: 460px;
@@ -368,54 +416,54 @@
             <div>
                 <div class="brand-top">
                     <a class="brand-mark" href="https://saa-signup.pages.dev/">
-                        <span class="brand-badge">N</span>
-                        <span>Nordic CRM</span>
+                        <span class="brand-badge">S</span>
+                        <span>SveaLedger</span>
                     </a>
                     <a class="home-link" href="https://saa-signup.pages.dev/">Back to Home</a>
                 </div>
 
                 <div class="brand-hero">
-                    <span class="status-pill"><span class="status-dot"></span>Cloud Workspace Ready</span>
-                    <h2>Welcome back to your business hub</h2>
-                    <p>Sign in to access your client pipeline, review recent activity, and keep daily operations moving forward.</p>
+                    <span class="status-pill"><span class="status-dot"></span>Public Beta · Sweden Ready</span>
+                    <h2>Welcome back to your SveaLedger hub</h2>
+                    <p>Sign in to manage clients, SEK &amp; EUR billing, 25% MOMS and EU reverse charge records, and AI receipt scans.</p>
                 </div>
             </div>
 
             <ul class="highlights">
-                <li><span class="dot"></span><span>Direct access to your centralized CRM dashboard</span></li>
-                <li><span class="dot"></span><span>Real-time visibility into accounts and follow-ups</span></li>
-                <li><span class="dot"></span><span>Fast, distraction-free workflow across devices</span></li>
+                <li><span class="dot"></span><span>Direct access to your SveaLedger client, project &amp; invoice workspace</span></li>
+                <li><span class="dot"></span><span>SEK &amp; EUR workflows with MOMS tracking and AI receipt OCR</span></li>
+                <li><span class="dot"></span><span>Clean desktop workflow built for Swedish freelancers &amp; micro-ABs</span></li>
             </ul>
         </aside>
 
         <main class="form-panel">
             <div class="form-header">
-                <div class="logo">Welcome Back</div>
-                <div class="subtitle">Sign in to your Nordic CRM workspace</div>
+                <h1 class="logo">Welcome Back</h1>
+                <div class="subtitle">Sign in to your SveaLedger workspace</div>
             </div>
 
             <form id="loginForm">
                 <div class="form-group">
                     <label for="email">Work Email</label>
-                    <input type="email" id="email" name="email" placeholder="name@company.com" required>
+                    <input type="email" id="email" name="email" autocomplete="email" placeholder="name@company.se" required>
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
-                   <div class="password-wrap">
-                    <input type="password" id="password" name="password" placeholder="Enter your password" required>
-                    <button type="button" id="togglePasswordBtn" class="toggle-password-btn" aria-label="Show password" aria-pressed="false">
-                        <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                        <svg id="eyeOffIcon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                            <line x1="1" y1="1" x2="23" y2="23"></line>
-                        </svg>
-                    </button>
-                </div>
+                    <div class="password-wrap">
+                        <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+                        <button type="button" id="togglePasswordBtn" class="toggle-password-btn" aria-label="Show password" aria-pressed="false">
+                            <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg id="eyeOffIcon" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
                 <button type="submit" id="submitBtn">Sign In</button>
             </form>
@@ -423,7 +471,10 @@
             <div id="message"></div>
 
             <div class="links">
-                Don’t have an account?<a href="register.html">Start your 30-day free trial</a>
+                Don’t have an account?<a href="register.html">Create a free account</a>
+            </div>
+            <div class="legal-links">
+                By signing in, you agree to our <a href="privacy.html">Privacy Policy</a>.
             </div>
         </main>
     </div>
@@ -458,7 +509,7 @@
                 if (response.ok) {
                     const resolvedEmail = data.Email || Email;
                     const resolvedUserId = data.User_ID || data.uid || '';
-                
+
                     if (!resolvedUserId) {
                         msgEl.style.color = '#C5221F';
                         msgEl.textContent = 'Login API did not return User_ID: ' + JSON.stringify(data);
@@ -466,16 +517,16 @@
                         btn.textContent = 'Sign In';
                         return;
                     }
-                
+
                     localStorage.setItem('nordic_user_email', resolvedEmail);
                     localStorage.setItem('nordic_uid', resolvedUserId);
-                
+
                     msgEl.style.color = '#137333';
                     msgEl.textContent = 'Signed in successfully! Opening workspace...';
                     setTimeout(() => {
                         window.location.href = `dashboard.html?uid=${encodeURIComponent(resolvedUserId)}`;
                     }, 600);
-                }else {
+                } else {
                     msgEl.style.color = '#C5221F';
                     msgEl.textContent = data.error || 'Invalid email address or password.';
                     btn.disabled = false;
@@ -488,20 +539,20 @@
                 btn.textContent = 'Sign In';
             }
         });
-        const passwordInput = document.getElementById('password');
-const togglePasswordBtn = document.getElementById('togglePasswordBtn');
-const eyeIcon = document.getElementById('eyeIcon');
-const eyeOffIcon = document.getElementById('eyeOffIcon');
 
-togglePasswordBtn.addEventListener('click', () => {
-    const isPassword = passwordInput.type === 'password';
-    passwordInput.type = isPassword ? 'text' : 'password';
-    togglePasswordBtn.setAttribute('aria-pressed', String(isPassword));
-    togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
-    eyeIcon.style.display = isPassword ? 'none' : 'block';
-    eyeOffIcon.style.display = isPassword ? 'block' : 'none';
-});
+        const passwordInput = document.getElementById('password');
+        const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+        const eyeIcon = document.getElementById('eyeIcon');
+        const eyeOffIcon = document.getElementById('eyeOffIcon');
+
+        togglePasswordBtn.addEventListener('click', () => {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            togglePasswordBtn.setAttribute('aria-pressed', String(isPassword));
+            togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            eyeIcon.style.display = isPassword ? 'none' : 'block';
+            eyeOffIcon.style.display = isPassword ? 'block' : 'none';
+        });
     </script>
 </body>
 </html>
-
