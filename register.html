@@ -3,7 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Your Account - Nordic CRM</title>
+
+    <title>Create Free Account | SveaLedger — Swedish Freelancer Invoicing & VAT Tools</title>
+    <meta name="description" content="Create your free SveaLedger public beta account. Manage SEK & EUR client invoices, 25% MOMS, EU reverse charge, and AI receipt OCR for freelancers and small businesses in Sweden.">
+    <meta name="keywords" content="SveaLedger register, create free account, Swedish freelancer invoicing, Enskild firma bookkeeping, SEK EUR billing, MOMS receipt OCR">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://saa-signup.pages.dev/register.html">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SveaLedger">
+    <meta property="og:title" content="Create Free Account | SveaLedger (Public Beta)">
+    <meta property="og:description" content="Start using SveaLedger for free during public beta—built for Swedish freelancers, Enskild firma owners, and small ABs.">
+    <meta property="og:url" content="https://saa-signup.pages.dev/register.html">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Create Free Account | SveaLedger">
+    <meta name="twitter:description" content="Free during public beta for freelancers and micro-businesses in Sweden. No credit card required.">
+
+    <!-- Structured Data (WebPage + RegisterAction) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Create Your Free SveaLedger Account",
+      "url": "https://saa-signup.pages.dev/register.html",
+      "description": "Register for a free SveaLedger public beta workspace for Swedish freelancers, Enskild firma owners, and small ABs.",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "SveaLedger",
+        "url": "https://saa-signup.pages.dev/"
+      },
+      "potentialAction": {
+        "@type": "RegisterAction",
+        "target": "https://saa-signup.pages.dev/register.html",
+        "name": "Create Free SveaLedger Account"
+      }
+    }
+    </script>
+
     <style>
         :root {
             --bg-canvas: #F4F6F9;
@@ -84,43 +123,44 @@
             color: var(--text-on-dark);
             text-decoration: none;
         }
-        
-.password-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
 
-.password-wrap input {
-    padding-right: 44px;
-}
+        .password-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
 
-.toggle-password-btn {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 30px;
-    height: 30px;
-    margin-top: 0;
-    padding: 0;
-    background: transparent;
-    color: var(--text-muted);
-    box-shadow: none;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
+        .password-wrap input {
+            padding-right: 44px;
+        }
 
-.toggle-password-btn:hover:not(:disabled) {
-    background: #F1F5F9;
-    color: var(--text-primary);
-}
+        .toggle-password-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            margin-top: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--text-muted);
+            box-shadow: none;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-.toggle-password-btn:active:not(:disabled) {
-    transform: translateY(-50%) scale(0.96);
-}
+        .toggle-password-btn:hover:not(:disabled) {
+            background: #F1F5F9;
+            color: var(--text-primary);
+        }
+
+        .toggle-password-btn:active:not(:disabled) {
+            transform: translateY(-50%) scale(0.96);
+        }
+
         .brand-badge {
             width: 32px;
             height: 32px;
@@ -159,8 +199,8 @@
             font-weight: 500;
             padding: 4px 12px;
             border-radius: var(--radius-pill);
-            background: rgba(255, 255, 255, 0.12);
-            color: #DBEAFE;
+            background: rgba(16, 185, 129, 0.18);
+            color: #A7F3D0;
             margin-bottom: 16px;
         }
 
@@ -214,7 +254,7 @@
             margin-bottom: 28px;
         }
 
-        .logo {
+        h1.logo {
             font-size: 24px;
             font-weight: 700;
             color: var(--text-primary);
@@ -335,6 +375,18 @@
             text-decoration: underline;
         }
 
+        .legal-links {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .legal-links a {
+            color: var(--text-secondary);
+            text-decoration: underline;
+        }
+
         @media (max-width: 820px) {
             .auth-shell {
                 max-width: 460px;
@@ -370,30 +422,30 @@
             <div>
                 <div class="brand-top">
                     <a class="brand-mark" href="https://saa-signup.pages.dev/">
-                        <span class="brand-badge">N</span>
-                        <span>Nordic CRM</span>
+                        <span class="brand-badge">S</span>
+                        <span>SveaLedger</span>
                     </a>
                     <a class="home-link" href="https://saa-signup.pages.dev/">Back to Home</a>
                 </div>
 
                 <div class="brand-hero">
-                    <span class="trial-pill">30-Day Full-Access Trial</span>
-                    <h2>Streamline client operations with structured clarity</h2>
-                    <p>A focused, Nordic-inspired workspace built for freelancers and growing businesses to manage clients, billing, and follow-ups effortlessly.</p>
+                    <span class="trial-pill">Free Public Beta · Sweden</span>
+                    <h2>Client invoicing &amp; AI VAT receipts in one clear workspace</h2>
+                    <p>Built for freelancers, Enskild firma owners, and small ABs in Sweden to manage SEK &amp; EUR clients, 25% MOMS, and automated payment reminders.</p>
                 </div>
             </div>
 
             <ul class="highlights">
-                <li><span class="dot"></span><span>Instant onboarding with full feature access for 30 days</span></li>
-                <li><span class="dot"></span><span>Organized client records and automated workflow tracking</span></li>
-                <li><span class="dot"></span><span>Seamless sign-in to your unified CRM workspace</span></li>
+                <li><span class="dot"></span><span>Free access during public beta—no credit card required</span></li>
+                <li><span class="dot"></span><span>SEK &amp; EUR invoicing with 25% MOMS and EU Reverse Charge</span></li>
+                <li><span class="dot"></span><span>AI receipt OCR and bilingual EN/SV dunning reminders</span></li>
             </ul>
         </aside>
 
         <main class="form-panel">
             <div class="form-header">
-                <div class="logo">Create Your Account</div>
-                <div class="subtitle">Start your 30-day free trial with full platform access</div>
+                <h1 class="logo">Create Your Free Account</h1>
+                <div class="subtitle">Start using SveaLedger for free during public beta</div>
             </div>
 
             <form id="registerForm">
@@ -401,7 +453,7 @@
                     <div class="label-row">
                         <label for="email">Email Address</label>
                     </div>
-                    <input type="email" id="email" name="email" placeholder="name@example.com" required>
+                    <input type="email" id="email" name="email" autocomplete="email" placeholder="name@example.se" required>
                 </div>
                 <div class="form-group">
                     <div class="label-row">
@@ -409,28 +461,31 @@
                         <span class="hint">Minimum 8 characters</span>
                     </div>
                     <div class="password-wrap">
-                    <input type="password" id="password" name="password" minlength="8" placeholder="Create a password (min. 8 characters)" required>
-                    <button type="button" id="togglePasswordBtn" class="toggle-password-btn" aria-label="Show password" aria-pressed="false">
-                        <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                        <svg id="eyeOffIcon" class="hidden" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
-                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
-                            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                            <line x1="1" y1="1" x2="23" y2="23"></line>
-                        </svg>
-                    </button>
+                        <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" placeholder="Create a password (min. 8 characters)" required>
+                        <button type="button" id="togglePasswordBtn" class="toggle-password-btn" aria-label="Show password" aria-pressed="false">
+                            <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg id="eyeOffIcon" class="hidden" style="display:none;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
-                </div>
-                <button type="submit" id="submitBtn">Create Account</button>
+                <button type="submit" id="submitBtn">Create Free Account</button>
             </form>
 
             <div id="message"></div>
 
             <div class="links">
                 Already have an account?<a href="login.html">Sign in</a>
+            </div>
+            <div class="legal-links">
+                By creating an account, you agree to our <a href="privacy.html">Privacy Policy</a>.
             </div>
         </main>
     </div>
@@ -478,13 +533,13 @@
                     msgEl.style.color = '#C5221F';
                     msgEl.textContent = data.error || 'Registration failed. Please try again.';
                     btn.disabled = false;
-                    btn.textContent = 'Create Account';
+                    btn.textContent = 'Create Free Account';
                 }
             } catch (err) {
                 msgEl.style.color = '#C5221F';
                 msgEl.textContent = err.message || 'Network error. Please check your connection.';
                 btn.disabled = false;
-                btn.textContent = 'Create Account';
+                btn.textContent = 'Create Free Account';
             }
         });
 
@@ -492,7 +547,7 @@
         const togglePasswordBtn = document.getElementById('togglePasswordBtn');
         const eyeIcon = document.getElementById('eyeIcon');
         const eyeOffIcon = document.getElementById('eyeOffIcon');
-        
+
         togglePasswordBtn.addEventListener('click', () => {
             const isPassword = passwordInput.type === 'password';
             passwordInput.type = isPassword ? 'text' : 'password';
@@ -504,4 +559,3 @@
     </script>
 </body>
 </html>
-
