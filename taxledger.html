@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SveaLedger Workspace | Swedish Client, Project & Tax Portal</title>
+  <script src="./js/svea-tax-engine.js"></script>
   <style>
     :root {
       --primary: #2563eb;
@@ -33,14 +34,14 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .header-bar h2 { font-size: 20px; font-weight: 700; color: #0f172a; }
     .header-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-    select, .btn {
-      padding: 8px 14px;
+    select, input[type="number"], .btn {
+      padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 13px;
@@ -72,6 +73,39 @@
       border: 1px solid #bfdbfe;
     }
 
+    .assumptions-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .assumption-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .assumption-item label {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .assumption-item input[type="number"] {
+      width: 84px;
+      padding: 5px 8px;
+      font-size: 12px;
+      text-align: right;
+    }
+    .assumption-item select {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
     .reserve-banner {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
       color: #fff;
@@ -79,7 +113,7 @@
       padding: 24px;
       margin-bottom: 20px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 18px;
       align-items: center;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
@@ -97,23 +131,24 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
       margin-bottom: 20px;
     }
     .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px 20px;
+      padding: 16px 18px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     }
     .kpi-title { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-    .kpi-value { font-size: 22px; font-weight: 700; color: var(--text); }
+    .kpi-value { font-size: 20px; font-weight: 700; color: var(--text); }
     .kpi-foot { font-size: 11px; color: var(--muted); margin-top: 4px; }
     .text-green { color: var(--success); }
     .text-blue { color: var(--primary); }
     .text-amber { color: var(--warning); }
+    .text-slate { color: #334155; }
 
     .table-card {
       background: var(--card);
@@ -163,7 +198,7 @@
     <div class="header-bar">
       <div>
         <h2>Tax Ledger</h2>
-        <div class="header-sub">Real-time rollup of paid invoices, deductible expenses, Swedish MOMS, and statutory tax reserve buffer</div>
+        <div class="header-sub">Real-time rollup of paid invoices, 0% exempt/reverse-charge revenue, deductible expenses, and tax reserve</div>
       </div>
       <div class="actions">
         <span id="currencyBadge" class="fx-pill">SEK (kr) · 1 EUR = 11.35 SEK</span>
@@ -172,8 +207,37 @@
           <option value="2026" selected>2026 Tax Year</option>
           <option value="2025">2025 Tax Year</option>
         </select>
+        <select id="periodFilter" onchange="renderView()">
+          <option value="ALL">Full Year</option>
+          <option value="Q1">Q1 (Jan–Mar)</option>
+          <option value="Q2">Q2 (Apr–Jun)</option>
+          <option value="Q3">Q3 (Jul–Sep)</option>
+          <option value="Q4">Q4 (Oct–Dec)</option>
+        </select>
         <button class="btn" onclick="exportLedgerCsv()">⬇ Export Summary CSV</button>
         <button class="btn btn-primary" onclick="loadTaxLedger()">↻ Sync Ledger</button>
+      </div>
+    </div>
+
+    <div class="assumptions-bar">
+      <div class="assumption-item">
+        <label for="entityTypeSelect">Entity:</label>
+        <select id="entityTypeSelect" onchange="onTaxAssumptionChange()">
+          <option value="EF">Enskild firma</option>
+          <option value="AB">Aktiebolag (20.6%)</option>
+        </select>
+      </div>
+      <div class="assumption-item" id="muniRateWrap">
+        <label for="muniRateInput">Kommunalskatt %:</label>
+        <input type="number" id="muniRateInput" step="0.1" min="0" max="60" value="32" onchange="onTaxAssumptionChange()" oninput="onTaxAssumptionChange()" />
+      </div>
+      <div class="assumption-item">
+        <label for="prepaidTaxInput">Prepaid Tax (SEK):</label>
+        <input type="number" id="prepaidTaxInput" step="1" min="0" value="0" onchange="onTaxAssumptionChange()" oninput="onTaxAssumptionChange()" />
+      </div>
+      <div class="assumption-item">
+        <span>Remaining Cash Needed:</span>
+        <strong id="remainingReserveVal" style="color:#0f172a;">0.00 kr</strong>
       </div>
     </div>
 
@@ -181,7 +245,7 @@
       <div>
         <div class="reserve-label">Total Tax Reserve Buffer</div>
         <div class="reserve-main" id="heroReserve">0.00 kr</div>
-        <div class="reserve-sub">Recommended cash set-aside for Skatteverket (MOMS + Egenavgifter + Income Tax)</div>
+        <div class="reserve-sub">Recommended cash set-aside for Skatteverket (MOMS + Social + Income/Corp Tax)</div>
       </div>
       <div class="reserve-breakdown">
         <div class="reserve-label">Net VAT Owed to Gov (MOMS)</div>
@@ -189,14 +253,14 @@
         <div class="reserve-sub">Output VAT − Reclaimable Input VAT</div>
       </div>
       <div class="reserve-breakdown">
-        <div class="reserve-label">Nordic Social Security (~21.73% eff.)</div>
+        <div class="reserve-label" id="socialCardLabel">Nordic Social Security (~21.73% eff.)</div>
         <div class="val" id="heroSocial">0.00 kr</div>
-        <div class="reserve-sub">28.97% Egenavgifter after 25% standard deduction</div>
+        <div class="reserve-sub" id="socialCardSub">28.97% Egenavgifter after 25% standard deduction</div>
       </div>
       <div class="reserve-breakdown">
-        <div class="reserve-label">Municipal & State Tax (~32%)</div>
+        <div class="reserve-label" id="incomeCardLabel">Municipal & State Tax (~32%)</div>
         <div class="val" id="heroIncomeTax">0.00 kr</div>
-        <div class="reserve-sub">Estimated Kommunalskatt after standard deduction</div>
+        <div class="reserve-sub" id="incomeCardSub">Estimated Kommunalskatt on taxable profit</div>
       </div>
     </div>
 
@@ -204,12 +268,27 @@
       <div class="kpi-card">
         <div class="kpi-title">Total Revenue (Paid Net)</div>
         <div class="kpi-value text-green" id="kpiRevenue">0.00 kr</div>
-        <div class="kpi-foot">Rolled up from Paid Invoices</div>
+        <div class="kpi-foot">All paid invoices net of VAT</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">Total Allowed Expenses</div>
+        <div class="kpi-title">Domestic / Taxable Net</div>
+        <div class="kpi-value text-blue" id="kpiDomesticNet">0.00 kr</div>
+        <div class="kpi-foot">Standard / reduced MOMS sales</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">EU Reverse Charge (0%)</div>
+        <div class="kpi-value text-slate" id="kpiEuReverseNet">0.00 kr</div>
+        <div class="kpi-foot">0% VAT · Cross-border EU B2B</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Non-EU Export (0%)</div>
+        <div class="kpi-value text-slate" id="kpiNonEuExportNet">0.00 kr</div>
+        <div class="kpi-foot">0% VAT · Export outside EU</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Allowed Expenses</div>
         <div class="kpi-value" id="kpiExpenses">0.00 kr</div>
-        <div class="kpi-foot">Rolled up from Deductible Expenses</div>
+        <div class="kpi-foot">Deductible business expenses</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Net Business Profit</div>
@@ -219,45 +298,47 @@
       <div class="kpi-card">
         <div class="kpi-title">Output VAT Generated</div>
         <div class="kpi-value text-amber" id="kpiOutputVat">0.00 kr</div>
-        <div class="kpi-foot">Collected on Swedish 25% MOMS Invoices</div>
+        <div class="kpi-foot">Collected VAT on taxable sales</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Input VAT Paid (Reclaimable)</div>
         <div class="kpi-value text-green" id="kpiInputVat">0.00 kr</div>
-        <div class="kpi-foot">Deductible MOMS from Business Purchases</div>
+        <div class="kpi-foot">Deductible MOMS from purchases</div>
       </div>
     </div>
 
     <div class="table-card">
       <div class="table-header-bar">
-        <h3>Annual Tax Ledger Breakdown</h3>
+        <h3>Tax Ledger Breakdown</h3>
         <span id="syncStatusBadge" class="badge">Connecting...</span>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Tax Year</th>
+              <th>Period</th>
               <th>Total Revenue (Paid)</th>
+              <th>EU Reverse (0%)</th>
+              <th>Non-EU Export (0%)</th>
               <th>Allowed Expenses</th>
               <th>Output VAT</th>
               <th>Input VAT</th>
-              <th>Net Business Profit</th>
+              <th>Net Profit</th>
               <th>Net VAT Owed</th>
               <th>Social Security</th>
-              <th>Municipal & State Tax</th>
+              <th>Income / Corp Tax</th>
               <th>Total Tax Reserve</th>
             </tr>
           </thead>
           <tbody id="ledgerTableBody">
-            <tr><td colspan="10" style="text-align:center; padding:28px; color:var(--muted);">Loading tax ledger data...</td></tr>
+            <tr><td colspan="12" style="text-align:center; padding:28px; color:var(--muted);">Loading tax ledger data...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <div class="disclaimer">
-      <strong>Tax Estimation Notice:</strong> Base ledger figures use SEK (kr) as the workspace base currency and convert dynamically when EUR display is selected. Swedish self-employed social security (<em>Egenavgifter</em>) is estimated at 28.97% after the 25% standard deduction (~21.73% effective rate on net profit) and average municipal income tax (<em>Kommunalskatt</em>) at ~32% on taxable net business profit. Always verify final filings with Skatteverket.
+      <strong>Tax Estimation Notice:</strong> Base ledger figures use SEK (kr) and convert dynamically when EUR display is selected. EU B2B Reverse Charge (0%) and Non-EU Export (0%) are exempt/zero-rated in <em>svea-tax-engine.js</em> when statutory conditions are met. Always verify final filings with Skatteverket.
     </div>
   </div>
 
@@ -267,7 +348,10 @@
     const urlParams = new URLSearchParams(window.location.search);
     const CURRENT_UID = urlParams.get("uid") || localStorage.getItem("nordic_uid") || "";
 
-    let ledgerRows = [];
+    let rawInvoices = [];
+    let rawExpenses = [];
+    let clientsById = {};
+    let currentFilteredRows = [];
 
     function getSessionToken() {
       return localStorage.getItem("svea_session_token") || "";
@@ -341,6 +425,38 @@
       return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr";
     }
 
+    function getTaxAssumptions() {
+      const entityType = localStorage.getItem(`svea_entity_type_${CURRENT_UID}`) || "EF";
+      const muniRatePct = parseFloat(localStorage.getItem(`svea_muni_rate_${CURRENT_UID}`) || "32");
+      const prepaidTaxSek = parseFloat(localStorage.getItem(`svea_prepaid_tax_${CURRENT_UID}`) || "0");
+      return {
+        entityType: entityType === "AB" ? "AB" : "EF",
+        muniRate: (Number.isNaN(muniRatePct) ? 32 : muniRatePct) / 100,
+        muniRatePct: Number.isNaN(muniRatePct) ? 32 : muniRatePct,
+        prepaidTaxSek: Number.isNaN(prepaidTaxSek) ? 0 : Math.max(0, prepaidTaxSek)
+      };
+    }
+
+    function initTaxAssumptionControls() {
+      const a = getTaxAssumptions();
+      document.getElementById("entityTypeSelect").value = a.entityType;
+      document.getElementById("muniRateInput").value = a.muniRatePct;
+      document.getElementById("prepaidTaxInput").value = a.prepaidTaxSek;
+      document.getElementById("muniRateWrap").style.display = a.entityType === "AB" ? "none" : "inline-flex";
+    }
+
+    function onTaxAssumptionChange() {
+      const entityType = document.getElementById("entityTypeSelect").value;
+      const muniRatePct = parseFloat(document.getElementById("muniRateInput").value);
+      const prepaidTaxSek = parseFloat(document.getElementById("prepaidTaxInput").value);
+
+      localStorage.setItem(`svea_entity_type_${CURRENT_UID}`, entityType);
+      localStorage.setItem(`svea_muni_rate_${CURRENT_UID}`, String(Number.isNaN(muniRatePct) ? 32 : muniRatePct));
+      localStorage.setItem(`svea_prepaid_tax_${CURRENT_UID}`, String(Number.isNaN(prepaidTaxSek) ? 0 : Math.max(0, prepaidTaxSek)));
+      document.getElementById("muniRateWrap").style.display = entityType === "AB" ? "none" : "inline-flex";
+      renderView();
+    }
+
     function bindParentCurrencyListeners() {
       try {
         if (window.parent && window.parent !== window) {
@@ -394,6 +510,50 @@
       }
     }
 
+    function classifyInvoiceTax(inv) {
+      const net = Number(inv.netAmount ?? inv.amount ?? 0);
+      const clientId = inv.clientId || inv.clientPageId || "";
+      const c = clientsById[clientId] || {};
+      const clientObj = {
+        countryRegion: inv.clientCountry || c.countryRegion || c.country || "Sweden",
+        customerType: inv.clientType || c.clientType || c.customerType || ((inv.vatNo || c.vatNo || c.vatNumber) ? "B2B" : "B2C"),
+        vatNo: inv.vatNo || c.vatNo || c.vatNumber || c.vat || ""
+      };
+
+      let ruleCode = inv.taxRuleCode || "";
+      let ratePct = Number(inv.vatRate ?? NaN);
+      if (ratePct > 0 && ratePct <= 1) ratePct = ratePct * 100;
+
+      if (window.SveaTaxEngine && typeof window.SveaTaxEngine.evaluateInvoiceTax === "function") {
+        const ev = window.SveaTaxEngine.evaluateInvoiceTax(clientObj, { netAmount: net });
+        if (!ruleCode) ruleCode = ev.ruleCode || "";
+        if (Number.isNaN(ratePct)) ratePct = Number(ev.rate ?? 25);
+      } else if (Number.isNaN(ratePct)) {
+        ratePct = 25;
+      }
+
+      const vatAmt = inv.vatAmount !== undefined
+        ? Number(inv.vatAmount)
+        : (inv.grossTotal !== undefined && Number(inv.grossTotal) >= net
+            ? Number(inv.grossTotal) - net
+            : net * (ratePct / 100));
+
+      let bucket = "DOMESTIC";
+      if (ruleCode === "EU_B2B_REVERSE_CHARGE") bucket = "EU_REVERSE";
+      else if (ruleCode === "NON_EU_EXPORT") bucket = "NON_EU_EXPORT";
+
+      return { net, vatAmt, bucket };
+    }
+
+    function getQuarterLabel(dateStr) {
+      if (!dateStr) return "Q1";
+      const d = new Date(dateStr);
+      if (!Number.isNaN(d.getTime())) {
+        return "Q" + (Math.floor(d.getMonth() / 3) + 1);
+      }
+      return "Q1";
+    }
+
     async function loadTaxLedger() {
       const badge = document.getElementById("syncStatusBadge");
       badge.innerText = "Syncing...";
@@ -407,7 +567,7 @@
           ...authHeaders
         };
 
-        const [expRes, invBRes] = await Promise.all([
+        const [expRes, invBRes, cliBRes] = await Promise.all([
           fetch(`${WORKER_C_URL}/api/expenses${query}`, {
             headers: authHeaders
           }).then(async r => {
@@ -427,88 +587,25 @@
               return { list: [] };
             }
             return r.ok ? r.json() : ({ list: [] });
-          }).catch(() => ({ list: [] }))
+          }).catch(() => ({ list: [] })),
+          fetch(WORKER_B_URL, {
+            method: "POST",
+            headers: workerBHeaders,
+            body: JSON.stringify({ uid: CURRENT_UID, action: "listClients" })
+          }).then(r => (r.ok ? r.json() : ({ list: [] }))).catch(() => ({ list: [] }))
         ]);
 
-        const expenses = expRes.data || [];
-        const invoices = (invBRes.list && invBRes.list.length)
+        rawExpenses = expRes.data || [];
+        rawInvoices = (invBRes.list && invBRes.list.length)
           ? invBRes.list
           : (invBRes.invoices || []);
 
-        const yearMap = {};
-        const ensureYear = (yr) => {
-          const key = String(yr || "2026");
-          if (!yearMap[key]) {
-            yearMap[key] = {
-              taxYear: key,
-              totalRevenue: 0,
-              totalAllowedExpenses: 0,
-              outputVat: 0,
-              inputVat: 0,
-              netProfit: 0,
-              netVatOwed: 0,
-              socialSecurity: 0,
-              municipalStateTax: 0,
-              totalTaxReserve: 0
-            };
-          }
-          return yearMap[key];
-        };
-
-        ensureYear("2026");
-
-        invoices.forEach(inv => {
-          const status = (inv.status || inv.paymentStatus || "").toLowerCase();
-          if (status !== "paid") return;
-          const dateStr = inv.dueDate || inv.invoiceDate || inv.createdTime || "2026";
-          const yr = dateStr.slice(0, 4);
-          const row = ensureYear(yr);
-
-          const net = Number(inv.netAmount ?? inv.amount ?? 0);
-          let rawVatRate = Number(inv.vatRate ?? 0);
-          if (rawVatRate > 1) {
-            rawVatRate = rawVatRate / 100;
-          }
-          const vatAmt = inv.vatAmount !== undefined
-            ? Number(inv.vatAmount)
-            : (inv.grossTotal !== undefined && Number(inv.grossTotal) >= net
-                ? Number(inv.grossTotal) - net
-                : net * rawVatRate);
-
-          row.totalRevenue += net;
-          row.outputVat += vatAmt;
+        clientsById = {};
+        (cliBRes.list || cliBRes.clients || []).forEach(c => {
+          const id = c.pageId || c.id;
+          if (id) clientsById[id] = c;
         });
 
-        const ratioMap = getCustomRatioMap();
-        expenses.forEach(exp => {
-          const row = ensureYear(exp.taxLedger || "2026");
-          const deductStatus = (exp.taxDeductibility || "").toLowerCase();
-          if (deductStatus === "non-deductible") return;
-
-          if (deductStatus === "partially deductible" && ratioMap[exp.id] !== undefined) {
-            const ratio = Number(ratioMap[exp.id]) / 100;
-            const gross = Number(exp.grossPaid || 0);
-            const vatRate = Number(exp.inputVatRate || 0);
-            const net = Number(exp.netExpense ?? (gross / (1 + vatRate)));
-            const totalVat = Math.max(0, gross - net);
-            row.totalAllowedExpenses += net * ratio;
-            row.inputVat += totalVat * ratio;
-          } else {
-            row.totalAllowedExpenses += Number(exp.eligibleDeductibleAmount || 0);
-            row.inputVat += Number(exp.reclaimableInputVat || 0);
-          }
-        });
-
-        Object.values(yearMap).forEach(row => {
-          row.netProfit = Math.max(0, row.totalRevenue - row.totalAllowedExpenses);
-          row.netVatOwed = row.outputVat - row.inputVat;
-          row.socialSecurity = row.netProfit * 0.2173;
-          const taxableIncome = Math.max(0, row.netProfit - row.socialSecurity);
-          row.municipalStateTax = taxableIncome * 0.32;
-          row.totalTaxReserve = Math.max(0, row.netVatOwed) + row.socialSecurity + row.municipalStateTax;
-        });
-
-        ledgerRows = Object.values(yearMap).sort((a, b) => b.taxYear.localeCompare(a.taxYear));
         badge.innerText = "✓ Live Rollup";
         renderView();
       } catch (err) {
@@ -517,20 +614,141 @@
       }
     }
 
+    function computeRowTaxes(row, assumptions) {
+      row.netProfit = Math.max(0, row.totalRevenue - row.totalAllowedExpenses);
+      row.netVatOwed = row.outputVat - row.inputVat;
+      const vatPayable = Math.max(0, row.netVatOwed);
+
+      if (assumptions.entityType === "AB") {
+        row.socialSecurity = 0;
+        row.municipalStateTax = row.netProfit * 0.206;
+      } else {
+        row.socialSecurity = row.netProfit * 0.2173;
+        const taxableIncome = Math.max(0, row.netProfit - row.socialSecurity);
+        row.municipalStateTax = taxableIncome * assumptions.muniRate;
+      }
+      row.totalTaxReserve = vatPayable + row.socialSecurity + row.municipalStateTax;
+    }
+
     function renderView() {
       const { currency, rate } = getActiveCurrencyState();
+      const assumptions = getTaxAssumptions();
       const currBadge = document.getElementById("currencyBadge");
       currBadge.innerText = currency === "SEK"
         ? `SEK (kr) · 1 EUR = ${rate.toFixed(2)} SEK`
         : `EUR (€) · 1 EUR = ${rate.toFixed(2)} SEK`;
 
-      const selectedYear = document.getElementById("yearFilter").value;
-      const filtered = selectedYear === "ALL"
-        ? ledgerRows
-        : ledgerRows.filter(r => r.taxYear === selectedYear);
+      if (assumptions.entityType === "AB") {
+        document.getElementById("socialCardLabel").innerText = "Corporate Social (AB)";
+        document.getElementById("socialCardSub").innerText = "Not applicable at entity level for AB";
+        document.getElementById("incomeCardLabel").innerText = "Corporate Tax (20.6%)";
+        document.getElementById("incomeCardSub").innerText = "Estimated Bolagsskatt on net profit";
+      } else {
+        document.getElementById("socialCardLabel").innerText = "Nordic Social Security (~21.73% eff.)";
+        document.getElementById("socialCardSub").innerText = "28.97% Egenavgifter after 25% standard deduction";
+        document.getElementById("incomeCardLabel").innerText = `Municipal & State Tax (~${assumptions.muniRatePct}%)`;
+        document.getElementById("incomeCardSub").innerText = "Estimated Kommunalskatt on taxable profit";
+      }
 
-      const totals = filtered.reduce((acc, r) => {
+      const selectedYear = document.getElementById("yearFilter").value;
+      const selectedPeriod = document.getElementById("periodFilter").value;
+      const map = {};
+
+      const ensureBucket = (key, label) => {
+        if (!map[key]) {
+          map[key] = {
+            key,
+            label,
+            totalRevenue: 0,
+            domesticNet: 0,
+            euReverseNet: 0,
+            nonEuExportNet: 0,
+            totalAllowedExpenses: 0,
+            outputVat: 0,
+            inputVat: 0,
+            netProfit: 0,
+            netVatOwed: 0,
+            socialSecurity: 0,
+            municipalStateTax: 0,
+            totalTaxReserve: 0
+          };
+        }
+        return map[key];
+      };
+
+      const groupByQuarter = selectedYear !== "ALL" && selectedPeriod === "ALL";
+
+      if (selectedYear !== "ALL") {
+        if (groupByQuarter) {
+          ["Q1", "Q2", "Q3", "Q4"].forEach(q => ensureBucket(`${selectedYear}-${q}`, `${selectedYear} ${q}`));
+        } else {
+          const lbl = selectedPeriod !== "ALL" ? `${selectedYear} ${selectedPeriod}` : selectedYear;
+          ensureBucket(selectedYear, lbl);
+        }
+      } else {
+        ensureBucket("2026", "2026");
+      }
+
+      rawInvoices.forEach(inv => {
+        const status = (inv.status || inv.paymentStatus || "").toLowerCase();
+        if (status !== "paid") return;
+        const dateStr = inv.dueDate || inv.invoiceDate || inv.createdTime || "2026-01-01";
+        const yr = String(dateStr).slice(0, 4) || "2026";
+        const q = getQuarterLabel(dateStr);
+
+        if (selectedYear !== "ALL" && yr !== selectedYear) return;
+        if (selectedPeriod !== "ALL" && q !== selectedPeriod) return;
+
+        const key = groupByQuarter ? `${yr}-${q}` : yr;
+        const label = groupByQuarter ? `${yr} ${q}` : yr;
+        const row = ensureBucket(key, label);
+        const taxInfo = classifyInvoiceTax(inv);
+
+        row.totalRevenue += taxInfo.net;
+        row.outputVat += taxInfo.vatAmt;
+        if (taxInfo.bucket === "EU_REVERSE") row.euReverseNet += taxInfo.net;
+        else if (taxInfo.bucket === "NON_EU_EXPORT") row.nonEuExportNet += taxInfo.net;
+        else row.domesticNet += taxInfo.net;
+      });
+
+      const ratioMap = getCustomRatioMap();
+      rawExpenses.forEach(exp => {
+        const yr = String(exp.taxLedger || "2026");
+        const expDate = exp.date || exp.expenseDate || `${yr}-01-01`;
+        const q = getQuarterLabel(expDate);
+
+        if (selectedYear !== "ALL" && yr !== selectedYear) return;
+        if (selectedPeriod !== "ALL" && q !== selectedPeriod) return;
+
+        const key = groupByQuarter ? `${yr}-${q}` : yr;
+        const label = groupByQuarter ? `${yr} ${q}` : yr;
+        const row = ensureBucket(key, label);
+
+        const deductStatus = (exp.taxDeductibility || "").toLowerCase();
+        if (deductStatus === "non-deductible") return;
+
+        if (deductStatus === "partially deductible" && ratioMap[exp.id] !== undefined) {
+          const ratio = Number(ratioMap[exp.id]) / 100;
+          const gross = Number(exp.grossPaid || 0);
+          const vatRate = Number(exp.inputVatRate || 0);
+          const net = Number(exp.netExpense ?? (gross / (1 + vatRate)));
+          const totalVat = Math.max(0, gross - net);
+          row.totalAllowedExpenses += net * ratio;
+          row.inputVat += totalVat * ratio;
+        } else {
+          row.totalAllowedExpenses += Number(exp.eligibleDeductibleAmount || 0);
+          row.inputVat += Number(exp.reclaimableInputVat || 0);
+        }
+      });
+
+      currentFilteredRows = Object.values(map).sort((a, b) => b.key.localeCompare(a.key));
+      currentFilteredRows.forEach(r => computeRowTaxes(r, assumptions));
+
+      const totals = currentFilteredRows.reduce((acc, r) => {
         acc.totalRevenue += r.totalRevenue || 0;
+        acc.domesticNet += r.domesticNet || 0;
+        acc.euReverseNet += r.euReverseNet || 0;
+        acc.nonEuExportNet += r.nonEuExportNet || 0;
         acc.totalAllowedExpenses += r.totalAllowedExpenses || 0;
         acc.outputVat += r.outputVat || 0;
         acc.inputVat += r.inputVat || 0;
@@ -541,32 +759,41 @@
         acc.totalTaxReserve += r.totalTaxReserve || 0;
         return acc;
       }, {
-        totalRevenue: 0, totalAllowedExpenses: 0, outputVat: 0, inputVat: 0,
-        netProfit: 0, netVatOwed: 0, socialSecurity: 0, municipalStateTax: 0, totalTaxReserve: 0
+        totalRevenue: 0, domesticNet: 0, euReverseNet: 0, nonEuExportNet: 0,
+        totalAllowedExpenses: 0, outputVat: 0, inputVat: 0, netProfit: 0,
+        netVatOwed: 0, socialSecurity: 0, municipalStateTax: 0, totalTaxReserve: 0
       });
+
+      const remainingCashSek = Math.max(0, totals.totalTaxReserve - assumptions.prepaidTaxSek);
 
       document.getElementById("heroReserve").innerText = fmtMoney(totals.totalTaxReserve);
       document.getElementById("heroVatOwed").innerText = fmtMoney(totals.netVatOwed);
       document.getElementById("heroSocial").innerText = fmtMoney(totals.socialSecurity);
       document.getElementById("heroIncomeTax").innerText = fmtMoney(totals.municipalStateTax);
+      document.getElementById("remainingReserveVal").innerText = fmtMoney(remainingCashSek);
 
       document.getElementById("kpiRevenue").innerText = fmtMoney(totals.totalRevenue);
+      document.getElementById("kpiDomesticNet").innerText = fmtMoney(totals.domesticNet);
+      document.getElementById("kpiEuReverseNet").innerText = fmtMoney(totals.euReverseNet);
+      document.getElementById("kpiNonEuExportNet").innerText = fmtMoney(totals.nonEuExportNet);
       document.getElementById("kpiExpenses").innerText = fmtMoney(totals.totalAllowedExpenses);
       document.getElementById("kpiProfit").innerText = fmtMoney(totals.netProfit);
       document.getElementById("kpiOutputVat").innerText = fmtMoney(totals.outputVat);
       document.getElementById("kpiInputVat").innerText = fmtMoney(totals.inputVat);
 
       const tbody = document.getElementById("ledgerTableBody");
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:24px; color:var(--muted);">No ledger records for selected year.</td></tr>`;
+      if (currentFilteredRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:24px; color:var(--muted);">No ledger records for selected filter.</td></tr>`;
         notifyParentHeight();
         return;
       }
 
-      tbody.innerHTML = filtered.map(r => `
+      tbody.innerHTML = currentFilteredRows.map(r => `
         <tr>
-          <td><strong>${r.taxYear}</strong></td>
+          <td><strong>${r.label}</strong></td>
           <td class="text-green" style="font-weight:600;">${fmtMoney(r.totalRevenue)}</td>
+          <td>${fmtMoney(r.euReverseNet)}</td>
+          <td>${fmtMoney(r.nonEuExportNet)}</td>
           <td>${fmtMoney(r.totalAllowedExpenses)}</td>
           <td>${fmtMoney(r.outputVat)}</td>
           <td class="text-green">${fmtMoney(r.inputVat)}</td>
@@ -581,27 +808,31 @@
     }
 
     function exportLedgerCsv() {
-      if (!ledgerRows.length) return;
+      if (!currentFilteredRows.length) return;
       const { currency, rate } = getActiveCurrencyState();
       const mult = (currency === "EUR" && rate > 0) ? (1 / rate) : 1;
 
       const headers = [
-        "Tax Year",
+        "Period",
         `Total Revenue (${currency})`,
-        `Total Allowed Expenses (${currency})`,
+        `EU Reverse Charge 0% (${currency})`,
+        `Non-EU Export 0% (${currency})`,
+        `Allowed Expenses (${currency})`,
         `Output VAT (${currency})`,
         `Input VAT (${currency})`,
         `Net Business Profit (${currency})`,
         `Net VAT Owed (${currency})`,
         `Social Security (${currency})`,
-        `Municipal & State Tax (${currency})`,
+        `Income or Corp Tax (${currency})`,
         `Total Tax Reserve Buffer (${currency})`
       ];
       const csvLines = [headers.join(",")];
-      ledgerRows.forEach(r => {
+      currentFilteredRows.forEach(r => {
         csvLines.push([
-          r.taxYear,
+          r.label,
           (r.totalRevenue * mult).toFixed(2),
+          (r.euReverseNet * mult).toFixed(2),
+          (r.nonEuExportNet * mult).toFixed(2),
           (r.totalAllowedExpenses * mult).toFixed(2),
           (r.outputVat * mult).toFixed(2),
           (r.inputVat * mult).toFixed(2),
@@ -622,6 +853,7 @@
       URL.revokeObjectURL(url);
     }
 
+    initTaxAssumptionControls();
     bindParentCurrencyListeners();
     loadTaxLedger();
   </script>
