@@ -1,5 +1,35 @@
 import { verifyPassword, createSessionCookie } from "./_crypto.js";
+function toBase64Url(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 
+async function signBearerToken(uid, email, secret, ttlSeconds = 60 * 60 * 24 * 7) {
+  if (!secret || !uid) return "";
+  const payload = {
+    uid: String(uid),
+    email: String(email || ""),
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sigBuffer = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(payloadB64)
+  );
+  const sigB64 = toBase64Url(new Uint8Array(sigBuffer));
+  return `${payloadB64}.${sigB64}`;
+}
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
