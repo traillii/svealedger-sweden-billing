@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Invoices | Nordic CRM</title>
+<title>SveaLedger Workspace | Swedish Client, Project & Tax Portal</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="/functions/api/svea-tax-engine.js"></script>
 <style>
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -195,6 +196,7 @@ async function workerBFetch(payload) {
 let activeCurrency = "SEK";
 let eurToSekRate = 11.35;
 let currentModalNetEur = 0;
+let currentTaxEvaluation = null;
 let invoiceListCache = [];
 let clientListCache = [];
 let clientCacheTime = 0;
@@ -264,31 +266,40 @@ function notifyParentHeight(){
   }
 }
 
-// 根据客户所在地区与税号推断增值税规则
-function inferTaxRule(client){
-  if(!client) return { rate: 25, desc: "Default Swedish standard VAT rate: 25% MOMS" };
-  const region = (client.countryRegion || "").trim();
-  const hasVat = Boolean((client.vatNo || "").trim());
-  if(region === "Sweden"){
-    return { rate: 25, desc: "Swedish domestic client: 25% MOMS applies" };
+function evaluateCurrentTax(overrideRate = null){
+  const clientId = invClientSel ? invClientSel.value : "";
+  const clientObj = clientListCache.find(c => c.id === clientId) || null;
+  const netVal = Number(currentModalNetEur || 0);
+  const dueDateVal = document.getElementById("invDue")?.value || "";
+
+  if(!window.SveaTaxEngine || typeof window.SveaTaxEngine.evaluateInvoiceTax !== "function"){
+    return null;
   }
-  if(["Denmark", "Finland", "EU(Non-nordic)"].includes(region)){
-    if(hasVat){
-      return { rate: 0, desc: "Cross-border EU B2B with VAT ID: 0% VAT under Reverse Charge" };
-    }
-    return { rate: 25, desc: "EU client without VAT ID: standard 25% VAT typically applies" };
-  }
-  if(["Norway", "Outside EU"].includes(region)){
-    return { rate: 0, desc: `${region} cross-border export: 0% VAT typically applies` };
-  }
-  return { rate: 25, desc: "Region unassigned; defaulting to 25% until server evaluation" };
+
+  const evalResult = window.SveaTaxEngine.evaluateInvoiceTax(clientObj, {
+    netAmount: netVal,
+    invoiceDate: dueDateVal,
+    manualOverrideRate: overrideRate
+  });
+
+  currentTaxEvaluation = evalResult;
+  return evalResult;
 }
 
-function applyClientTaxRule(clientId){
-  const clientObj = clientListCache.find(c => c.id === clientId);
-  const rule = inferTaxRule(clientObj);
-  document.getElementById("invVatRate").value = `${rule.rate.toFixed(2)}%`;
-  document.getElementById("taxRuleHint").innerText = rule.desc;
+function applyClientTaxRule(clientId, overrideRate = null){
+  const evalResult = evaluateCurrentTax(overrideRate);
+  if(!evalResult){
+    document.getElementById("invVatRate").value = "25.00%";
+    document.getElementById("taxRuleHint").innerText = "Default Swedish standard VAT rate: 25% MOMS";
+    return;
+  }
+
+  document.getElementById("invVatRate").value = `${Number(evalResult.rate || 0).toFixed(2)}%`;
+
+  const parts = [evalResult.reason];
+  if(evalResult.invoiceNote) parts.push(`Note: ${evalResult.invoiceNote}`);
+  if(evalResult.warning) parts.push(`Check: ${evalResult.warning}`);
+  document.getElementById("taxRuleHint").innerText = parts.join(" | ");
 }
 
 function updateLiveInvoicePreview(){
@@ -356,6 +367,13 @@ document.addEventListener("DOMContentLoaded", async function(){
     await loadProjectByClient(clientId);
   };
 
+  document.getElementById("invDue").onchange = function(){
+    if(invClientSel && invClientSel.value){
+      applyClientTaxRule(invClientSel.value);
+      updateLiveInvoicePreview();
+    }
+  };
+
   invProjectSel.onchange = async function(){
     await fillProjectInfo(this.value);
   };
@@ -401,7 +419,10 @@ async function loadClientOptions(selectedClientId = ""){
   clientListCache.forEach(c => {
     const opt = document.createElement("option");
     opt.value = c.id;
-    opt.innerText = c.countryRegion ? `${c.name} (${c.countryRegion})` : c.name;
+    const regionLabel = c.countryRegion || c.clientCountry || "";
+    const typeLabel = c.customerType || c.clientType || "";
+    const meta = [regionLabel, typeLabel].filter(Boolean).join(" · ");
+    opt.innerText = meta ? `${c.name} (${meta})` : c.name;
     invClientSel.appendChild(opt);
   });
 
@@ -435,11 +456,13 @@ async function loadProjectByClient(clientId, selectedProjectId = ""){
 async function fillProjectInfo(projectId){
   if(!projectId){
     currentModalNetEur = 0;
+    applyClientTaxRule(invClientSel ? invClientSel.value : "");
     updateLiveInvoicePreview();
     return;
   }
   const ret = await workerBFetch({ uid, action: "getProjectDetail", projectId });
   currentModalNetEur = ret.success ? Number(ret.netAmount || 0) : 0;
+  applyClientTaxRule(invClientSel ? invClientSel.value : "");
   updateLiveInvoicePreview();
 }
 
@@ -567,7 +590,20 @@ function openFakturaPreview(inv){
   const net = Number(inv.netAmount || 0);
   const gross = Number(inv.grossTotal || 0);
   const vatAmt = Math.max(0, gross - net);
-  const isReverseCharge = Number(inv.vatRate || 0) === 0;
+  const matchedClient = clientListCache.find(c => c.id === inv.clientPageId) || {
+    countryRegion: inv.clientCountry || "",
+    vatNo: inv.clientVatNo || ""
+  };
+  const taxEval = (window.SveaTaxEngine && typeof window.SveaTaxEngine.evaluateInvoiceTax === "function")
+    ? window.SveaTaxEngine.evaluateInvoiceTax(matchedClient, {
+        netAmount: net,
+        invoiceDate: inv.dueDate || ""
+      })
+    : null;
+  const isReverseCharge = taxEval ? Boolean(taxEval.isReverseCharge) : Number(inv.vatRate || 0) === 0;
+  const complianceNote = (taxEval && taxEval.invoiceNote)
+    ? taxEval.invoiceNote
+    : "Reverse charge / Omvänd skattskyldighet applies for cross-border B2B services.";
 
   document.getElementById("printableFaktura").innerHTML = `
     <div class="flex justify-between items-start border-b border-slate-200 pb-5">
@@ -588,6 +624,7 @@ function openFakturaPreview(inv){
         <div class="text-slate-400 font-medium mb-1">Billed To</div>
         <div class="font-bold text-slate-900 text-sm">${escapeHtml(inv.clientName || "-")}</div>
         ${inv.clientCountry ? `<div class="text-slate-500 mt-0.5">${escapeHtml(inv.clientCountry)}</div>` : ""}
+        ${(matchedClient && matchedClient.vatNo) ? `<div class="text-slate-500 mt-0.5 font-mono">VAT: ${escapeHtml(matchedClient.vatNo)}</div>` : ""}
       </div>
       <div>
         <div class="text-slate-400 font-medium mb-1">Engagement / Line Item</div>
@@ -624,7 +661,7 @@ function openFakturaPreview(inv){
       </div>
     </div>
 
-    ${isReverseCharge ? `<div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded border border-slate-200">Reverse charge / Omvänd skattskyldighet applies for cross-border B2B services.</div>` : ""}
+    ${isReverseCharge ? `<div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded border border-slate-200">${escapeHtml(complianceNote)}</div>` : ""}
 
     <div class="border-t border-slate-200 pt-4 grid grid-cols-2 gap-4 text-[11px] text-slate-600">
       <div class="space-y-1">
@@ -670,9 +707,11 @@ async function openAddModal(prefillClientId = "", prefillProjectId = ""){
   const defaultNo = `INV-${new Date().getFullYear()}-${String(invoiceListCache.length + 1).padStart(3, "0")}`;
   document.getElementById("invId").value = defaultNo;
   currentModalNetEur = 0;
+  currentTaxEvaluation = null;
   invNetInput.value = "";
   document.getElementById("invVatRate").value = "";
   document.getElementById("invGrossPreview").value = "-";
+  document.getElementById("taxRuleHint").innerText = "Select a client to preview tax treatment (25% Swedish MOMS, 0% EU B2B Reverse Charge, or 0% Export).";
   const due = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
   document.getElementById("invDue").value = due;
   document.getElementById("invStatus").value = "Draft";
@@ -729,6 +768,7 @@ async function saveInvoice(){
   btnSaveInv.disabled = true;
   btnSaveInv.innerText = "Saving...";
 
+  const evalResult = evaluateCurrentTax();
   const payload = {
     uid,
     pageId: editPageId,
@@ -736,7 +776,13 @@ async function saveInvoice(){
     clientPageId: clientId,
     projectPageId: projectPageId,
     dueDate: invDueVal,
-    paymentStatus: document.getElementById("invStatus").value
+    paymentStatus: document.getElementById("invStatus").value,
+    netAmount: evalResult ? evalResult.netAmount : Number(currentModalNetEur || 0),
+    vatRate: evalResult ? evalResult.rate : 25,
+    vatAmount: evalResult ? evalResult.vatAmount : 0,
+    grossTotal: evalResult ? evalResult.grossTotal : Number(currentModalNetEur || 0),
+    taxRuleCode: evalResult ? evalResult.ruleCode : "",
+    taxInvoiceNote: evalResult ? evalResult.invoiceNote : ""
   };
   const actionName = editPageId ? "editInvoice" : "addInvoice";
   try{
