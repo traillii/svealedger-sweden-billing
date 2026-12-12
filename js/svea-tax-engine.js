@@ -1,4 +1,4 @@
-upgraded_js = """/**
+/**
  * svea-tax-engine.js (v2)
  * Swedish VAT (MOMS), Cross-Border Invoice Tax Engine & Tax Reserve Estimator
  * Designed for direct script inclusion in invoices.html or parent dashboard console.
