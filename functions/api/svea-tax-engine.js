@@ -1,6 +1,6 @@
-/**
- * svea-tax-engine.js
- * Swedish VAT (MOMS) & Invoice Tax Determination Engine
+upgraded_js = """/**
+ * svea-tax-engine.js (v2)
+ * Swedish VAT (MOMS), Cross-Border Invoice Tax Engine & Tax Reserve Estimator
  * Designed for direct script inclusion in invoices.html or parent dashboard console.
  */
 (function (global) {
@@ -17,12 +17,15 @@
     "sverige": { code: "SE", label: "Sweden", isEu: true },
     "finland": { code: "FI", label: "Finland", isEu: true },
     "finlandia": { code: "FI", label: "Finland", isEu: true },
+    "suomi": { code: "FI", label: "Finland", isEu: true },
     "denmark": { code: "DK", label: "Denmark", isEu: true },
     "danmark": { code: "DK", label: "Denmark", isEu: true },
     "estonia": { code: "EE", label: "Estonia", isEu: true },
     "germany": { code: "DE", label: "Germany", isEu: true },
+    "deutschland": { code: "DE", label: "Germany", isEu: true },
     "france": { code: "FR", label: "France", isEu: true },
     "netherlands": { code: "NL", label: "Netherlands", isEu: true },
+    "the netherlands": { code: "NL", label: "Netherlands", isEu: true },
     "poland": { code: "PL", label: "Poland", isEu: true },
     "spain": { code: "ES", label: "Spain", isEu: true },
     "italy": { code: "IT", label: "Italy", isEu: true },
@@ -37,7 +40,15 @@
     "united states": { code: "US", label: "United States", isEu: false },
     "usa": { code: "US", label: "United States", isEu: false },
     "switzerland": { code: "CH", label: "Switzerland", isEu: false },
+    "canada": { code: "CA", label: "Canada", isEu: false },
+    "australia": { code: "AU", label: "Australia", isEu: false },
+    "new zealand": { code: "NZ", label: "New Zealand", isEu: false },
+    "japan": { code: "JP", label: "Japan", isEu: false },
+    "south korea": { code: "KR", label: "South Korea", isEu: false },
+    "korea": { code: "KR", label: "South Korea", isEu: false },
+    "singapore": { code: "SG", label: "Singapore", isEu: false },
     "hong kong": { code: "HK", label: "Hong Kong", isEu: false },
+    "taiwan": { code: "TW", label: "Taiwan", isEu: false },
     "china": { code: "CN", label: "China", isEu: false }
   };
 
@@ -57,24 +68,37 @@
     if (lower === "eu" || lower.startsWith("eu(") || lower.includes("european union")) {
       return { code: "EU", label: cleaned, isEu: true, isUnknown: false };
     }
-    if (lower.includes("non-eu") || lower.includes("outside eu") || lower.includes("other")) {
+    if (
+      lower.includes("non-eu") ||
+      lower.includes("outside eu") ||
+      lower.includes("other") ||
+      lower.includes("world")
+    ) {
       return { code: "NON_EU", label: cleaned, isEu: false, isUnknown: false };
     }
     return { code: upper, label: cleaned, isEu: false, isUnknown: false };
   }
 
   function normalizeCustomerType(client) {
-    const explicit = String((client && (client.customerType || client.entityType)) || "")
+    const explicit = String((client && (client.customerType || client.clientType || client.entityType)) || "")
       .trim()
       .toUpperCase();
     if (explicit === "B2B" || explicit === "BUSINESS" || explicit === "COMPANY") {
       return "B2B";
     }
-    if (explicit === "B2C" || explicit === "INDIVIDUAL" || explicit === "PRIVATE") {
+    if (explicit === "B2C" || explicit === "INDIVIDUAL" || explicit === "PRIVATE" || explicit === "PERSONAL") {
       return "B2C";
     }
     const hasVat = Boolean(String((client && (client.vatNo || client.vatNumber)) || "").trim());
     return hasVat ? "B2B" : "B2C";
+  }
+
+  function normalizeSupplyType(rawSupplyType) {
+    const val = String(rawSupplyType || "service").trim().toLowerCase();
+    if (val === "goods" || val === "good" || val === "product" || val === "physical") {
+      return "goods";
+    }
+    return "service";
   }
 
   function normalizeVatId(rawVat) {
@@ -84,7 +108,7 @@
   function looksLikeValidVatId(rawVat, regionInfo) {
     const norm = normalizeVatId(rawVat);
     if (!norm || norm.length < 4) return false;
-    if (regionInfo && regionInfo.code && regionInfo.code !== "EU") {
+    if (regionInfo && regionInfo.code && regionInfo.code !== "EU" && regionInfo.code !== "NON_EU") {
       const prefix = norm.slice(0, 2);
       if (/^[A-Z]{2}$/.test(prefix) && prefix !== regionInfo.code) {
         return false;
@@ -93,77 +117,168 @@
     return /^[A-Z]{2}[A-Z0-9]{2,14}$/.test(norm) || /^[0-9]{8,14}$/.test(norm);
   }
 
+  function resolveDomesticRateByCategory(category, invoiceDateStr, customVatRate) {
+    if (typeof customVatRate === "number" && !Number.isNaN(customVatRate)) {
+      return Number(customVatRate);
+    }
+    const cat = String(category || "standard").trim().toLowerCase();
+    if (cat === "hospitality" || cat === "restaurant" || cat === "hotel" || cat === "12") {
+      return 12;
+    }
+    if (cat === "food" || cat === "groceries" || cat === "6") {
+      const dateVal = String(invoiceDateStr || new Date().toISOString().slice(0, 10));
+      if (dateVal >= "2026-04-01") {
+        return 6;
+      }
+      return 12;
+    }
+    if (cat === "zero" || cat === "exempt" || cat === "0") {
+      return 0;
+    }
+    return 25;
+  }
+
   function round2(val) {
     return Math.round((Number(val || 0) + Number.EPSILON) * 100) / 100;
   }
 
   /**
    * Evaluate Swedish VAT (MOMS) rate and compliance guidance for an invoice.
-   * @param {Object|null} client - { countryRegion, customerType, vatNo }
-   * @param {Object} [options] - { netAmount, isVatRegistered, customVatRate, currency, fxRate }
+   * @param {Object|null} client - { countryRegion, customerType, vatNo, vatVerified }
+   * @param {Object} [options] - {
+   *   netAmount,
+   *   supplyType ("service" | "goods"),
+   *   category ("standard" | "hospitality" | "food" | "zero"),
+   *   invoiceDate ("YYYY-MM-DD"),
+   *   isVatRegistered (boolean, default true),
+   *   annualTurnoverSek (number),
+   *   euB2cExceedsThreshold (boolean),
+   *   ossRegistered (boolean),
+   *   customVatRate (number),
+   *   manualOverrideRate (number|null),
+   *   manualOverrideReason (string)
+   * }
    */
   function evaluateInvoiceTax(client, options) {
     const opts = options || {};
     const netAmount = Number(opts.netAmount || 0);
+    const supplyType = normalizeSupplyType(opts.supplyType);
     const isVatRegistered = opts.isVatRegistered !== false;
-    const hasCustomRate = typeof opts.customVatRate === "number" && !Number.isNaN(opts.customVatRate);
-    const defaultDomesticRate = hasCustomRate ? opts.customVatRate : 25;
+    const annualTurnoverSek = Number(opts.annualTurnoverSek || 0);
+    const euB2cExceedsThreshold = Boolean(opts.euB2cExceedsThreshold);
+    const ossRegistered = Boolean(opts.ossRegistered);
 
-    const regionInfo = normalizeRegion(client && (client.countryRegion || client.country || client.region));
+    const domesticRate = resolveDomesticRateByCategory(
+      opts.category,
+      opts.invoiceDate,
+      opts.customVatRate
+    );
+
+    const regionInfo = normalizeRegion(
+      client && (client.countryRegion || client.clientCountry || client.country || client.region)
+    );
     const customerType = normalizeCustomerType(client);
-    const rawVatNo = String((client && (client.vatNo || client.vatNumber)) || "").trim();
+    const rawVatNo = String((client && (client.vatNo || client.vatNumber || client.vatOrOrgNo)) || "").trim();
     const vatValidFormat = looksLikeValidVatId(rawVatNo, regionInfo);
+    const vatVerified =
+      client && typeof client.vatVerified === "boolean" ? client.vatVerified : null;
 
-    let rate = defaultDomesticRate;
+    let rate = domesticRate;
     let ruleCode = "SE_DOMESTIC_STANDARD";
     let isReverseCharge = false;
     let reason = "";
     let invoiceNote = "";
     let warning = "";
 
+    const turnoverThresholdSek = 120000;
+    const nearOrOverThreshold = annualTurnoverSek >= turnoverThresholdSek * 0.85;
+
     if (!isVatRegistered) {
       rate = 0;
       ruleCode = "SE_EXEMPT_THRESHOLD";
       reason = "0% VAT — Non-VAT-registered / small turnover exemption mode (annual turnover <= 120,000 SEK).";
       invoiceNote = "Momsbefriad omsättning (under omsättningsgränsen 120 000 kr).";
-      warning = "Verify annual turnover threshold (120,000 SEK) and VAT registration status with Skatteverket.";
+      warning = annualTurnoverSek > turnoverThresholdSek
+        ? `Recorded annual turnover (${round2(annualTurnoverSek)} SEK) exceeds 120,000 SEK threshold; confirm VAT registration.`
+        : "Verify annual turnover threshold (120,000 SEK) and VAT registration status with Skatteverket.";
     } else if (!client || regionInfo.isUnknown) {
-      rate = defaultDomesticRate;
+      rate = domesticRate;
       ruleCode = "DEFAULT_DOMESTIC";
-      reason = `${defaultDomesticRate}% default rate applied. Select client country, B2B/B2C status, and VAT ID for exact rule.`;
-      warning = "Client country/region not specified; defaulting to standard domestic rate.";
+      reason = `${domesticRate}% default rate applied. Select client country, B2B/B2C status, and VAT ID for exact rule.`;
+      warning = "Client country/region not specified; defaulting to domestic rate.";
     } else if (regionInfo.code === "SE") {
-      rate = defaultDomesticRate;
+      rate = domesticRate;
       ruleCode = "SE_DOMESTIC_STANDARD";
-      reason = `Sweden (${regionInfo.label}, ${customerType}) -> ${rate}% Swedish MOMS.`;
-      invoiceNote = `Svensk moms (${rate}%) specificerad på fakturan.`;
+      reason = `Sweden (${regionInfo.label}, ${customerType}, ${supplyType}) -> ${rate}% Swedish MOMS.`;
+      invoiceNote = rate > 0 ? `Svensk moms (${rate}%) specificerad på fakturan.` : "0% moms.";
+      if (nearOrOverThreshold) {
+        warning = `Annual turnover is ${round2(annualTurnoverSek)} SEK (reference threshold: 120,000 SEK).`;
+      }
     } else if (regionInfo.isEu) {
       if (customerType === "B2B" && rawVatNo) {
         rate = 0;
         ruleCode = "EU_B2B_REVERSE_CHARGE";
         isReverseCharge = true;
-        reason = `${regionInfo.label} B2B with VAT ID (${rawVatNo}) -> 0% VAT under EU Reverse Charge.`;
-        invoiceNote = `Omvänd skattskyldighet / Reverse charge. Customer VAT ID: ${rawVatNo}`;
+        reason = `${regionInfo.label} B2B (${supplyType}) with VAT ID (${rawVatNo}) -> 0% VAT under EU Reverse Charge.`;
+        invoiceNote = supplyType === "goods"
+          ? `Skattefri unionsintern leverans / EU Reverse charge (Goods). Buyer VAT: ${rawVatNo}`
+          : `Omvänd skattskyldighet / EU Reverse charge (Services). Buyer VAT: ${rawVatNo}`;
         if (!vatValidFormat) {
-          warning = "Check VAT ID format and verify active status in EU VIES before issuing.";
+          warning = "VAT ID format looks non-standard; verify format and active status in EU VIES before issuing.";
+        } else if (vatVerified === false) {
+          warning = "VAT ID marked unverified; confirm active status in EU VIES before applying 0% Reverse Charge.";
+        } else if (vatVerified === null) {
+          warning = "Verify active VAT status in EU VIES and retain proof of cross-border dispatch/delivery.";
         }
       } else if (customerType === "B2B" && !rawVatNo) {
-        rate = defaultDomesticRate;
+        rate = domesticRate;
         ruleCode = "EU_B2B_NO_VAT_ID";
-        reason = `${regionInfo.label} B2B without VAT ID -> ${rate}% applied (valid VAT ID required for 0% Reverse Charge).`;
+        reason = `${regionInfo.label} B2B (${supplyType}) without VAT ID -> ${rate}% applied (valid VAT ID required for 0% Reverse Charge).`;
         warning = "No VAT ID recorded for EU B2B client; 0% Reverse Charge requires a valid VAT ID.";
       } else {
-        rate = defaultDomesticRate;
-        ruleCode = "EU_B2C_DEFAULT";
-        reason = `${regionInfo.label} B2C -> ${rate}% default (check EUR 10,000 EU cross-border B2C / OSS rules).`;
-        warning = "For B2C sales in EU, verify whether EUR 10,000 threshold or OSS applies.";
+        // EU B2C
+        if (euB2cExceedsThreshold || ossRegistered) {
+          rate = domesticRate;
+          ruleCode = "EU_B2C_OSS_THRESHOLD";
+          reason = `${regionInfo.label} B2C (${supplyType}) with EU threshold/OSS flag active -> verify buyer country VAT rate (baseline ${rate}%).`;
+          warning = "EU B2C EUR 10,000 (99,680 SEK) threshold or OSS active; verify destination country rate.";
+        } else {
+          rate = domesticRate;
+          ruleCode = "EU_B2C_DEFAULT";
+          reason = `${regionInfo.label} B2C (${supplyType}) -> ${rate}% domestic baseline (within EUR 10,000 / 99,680 SEK reference threshold).`;
+          warning = "Confirm EU cross-border B2C EUR 10,000 (99,680 SEK) cumulative threshold and OSS status.";
+        }
       }
     } else {
+      // Non-EU / Rest of the world
       rate = 0;
       ruleCode = "NON_EU_EXPORT";
-      reason = `${regionInfo.label} (${customerType}) -> 0% VAT for cross-border / non-EU supply.`;
-      invoiceNote = "Utanför EU / Cross-border supply — 0% Swedish VAT.";
-      warning = "Verify place-of-supply exceptions (e.g., real estate or specific local services) and retain export/service proof.";
+      reason = `${regionInfo.label} (${customerType}, ${supplyType}) -> 0% VAT for non-EU / cross-border supply.`;
+      invoiceNote = supplyType === "goods"
+        ? "Export utanför EU — 0% svensk moms (behåll utförselbevis / export proof)."
+        : "Tjänst levererad utanför EU — 0% svensk moms (kontrollera undantag för leveransland).";
+      warning = "Verify place-of-supply exceptions (e.g., real estate, local events, or specific exceptions) and retain proof.";
+    }
+
+    let isManualOverride = false;
+    const overrideVal = Number(opts.manualOverrideRate);
+    if (
+      opts.manualOverrideRate !== undefined &&
+      opts.manualOverrideRate !== null &&
+      opts.manualOverrideRate !== "" &&
+      !Number.isNaN(overrideVal) &&
+      overrideVal >= 0
+    ) {
+      rate = overrideVal;
+      isManualOverride = true;
+      ruleCode = "MANUAL_OVERRIDE";
+      const customNote = String(opts.manualOverrideReason || "").trim();
+      reason = customNote
+        ? `Manual override -> ${rate}% VAT (${customNote}).`
+        : `Manual override -> ${rate}% VAT (specify override reason for audit trail).`;
+      warning = customNote
+        ? "Manual tax rate override applied; ensure compliance with Skatteverket rules."
+        : "Manual tax rate override applied without a documented reason.";
     }
 
     const vatAmount = round2(netAmount * (rate / 100));
@@ -174,11 +289,14 @@
       vatDecimal: round2(rate / 100),
       ruleCode,
       isReverseCharge,
+      isManualOverride,
+      supplyType,
       customerType,
       countryCode: regionInfo.code,
       countryLabel: regionInfo.label,
       vatNo: rawVatNo,
       vatValidFormat,
+      vatVerified,
       netAmount: round2(netAmount),
       vatAmount,
       grossTotal,
@@ -222,8 +340,10 @@
   const api = {
     evaluateInvoiceTax,
     calculateTaxReserve,
+    resolveDomesticRateByCategory,
     normalizeRegion,
     normalizeCustomerType,
+    normalizeSupplyType,
     normalizeVatId,
     looksLikeValidVatId
   };
@@ -233,3 +353,9 @@
   }
   global.SveaTaxEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);
+"""
+
+with open("svea-tax-engine.js", "w", encoding="utf-8") as f:
+    f.write(upgraded_js.strip() + "\n")
+
+print("Upgraded svea-tax-engine.js successfully.")
