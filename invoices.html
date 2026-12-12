@@ -214,7 +214,11 @@ function formatMoney(amountInEur){
   const val = convertAmountFromEur(amountInEur).toFixed(2);
   return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
 }
-
+function formatDirectMoney(amount){
+  const num = Number(amount || 0);
+  const val = num.toFixed(2);
+  return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
+}
 function getBillingProfile(){
   try {
     return JSON.parse(localStorage.getItem(`nordic_billing_${uid}`) || "null");
@@ -265,13 +269,13 @@ function inferTaxRule(client){
 }
 
 function updateLiveInvoicePreview(){
-  const netEur = Number(currentModalNetEur || 0);
+  const netVal = Number(currentModalNetEur || 0);
   const rateText = document.getElementById("invVatRate").value.replace("%", "");
   const rate = parseFloat(rateText) || 0;
-  const grossEur = netEur * (1 + rate / 100);
-  document.getElementById("lblInvNet").innerText = `Net Amount (${activeCurrency} · Synced from Project)`;
-  invNetInput.value = netEur > 0 ? convertAmountFromEur(netEur).toFixed(2) : "";
-  document.getElementById("invGrossPreview").value = netEur > 0 ? formatMoney(grossEur) : "-";
+  const grossVal = netVal * (1 + rate / 100);
+  document.getElementById("lblInvNet").innerText = `Net Amount (${activeCurrency} · From Project)`;
+  invNetInput.value = netVal > 0 ? netVal.toFixed(2) : "";
+  document.getElementById("invGrossPreview").value = netVal > 0 ? formatDirectMoney(grossVal) : "-";
 }
 
 // 生成瑞典网银常用带模10校验位 OCR 参考号
@@ -425,7 +429,7 @@ async function fillProjectInfo(projectId){
   }
   updateLiveInvoicePreview();
 }
-
+  
 function renderInvoiceTable(){
   const tbody = document.getElementById("invTableBody");
   tbody.innerHTML = "";
