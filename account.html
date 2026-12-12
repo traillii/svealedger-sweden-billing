@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Account, Billing & Email Settings | Nordic CRM</title>
+  <title>SveaLedger Workspace | Swedish Client, Project & Tax Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -176,7 +176,7 @@
           </div>
           <p id="existingPassHint" class="text-[11px] text-slate-400 mt-1">Stored securely in your Database workspace profile.<a href="smtp-guide.html" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: underline; margin-left: 6px;">View SMTP Setup Tutorial</a></p>
         </div>
-           
+
         <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
           <div id="emailSaveStatus" class="text-xs font-medium text-slate-500"></div>
           <div class="flex flex-wrap items-center gap-2.5">
@@ -196,12 +196,37 @@
   <script>
     const WORKER_B_URL = "https://us-xiaoyan.qq596337481.workers.dev/";
     const urlParams = new URLSearchParams(window.location.search);
-    const uid = urlParams.get("uid") || localStorage.getItem("nordic_uid") || "";
+    const queryUid = (urlParams.get("uid") || "").trim();
+    const storedUid = (localStorage.getItem("nordic_uid") || "").trim();
+    const sessionToken = (localStorage.getItem("svea_session_token") || "").trim();
 
-    if (!uid) {
-      window.location.href = "login.html";
-    } else {
-      localStorage.setItem("nordic_uid", uid);
+    function clearAuthAndRedirectLogin() {
+      localStorage.removeItem("nordic_uid");
+      localStorage.removeItem("nordic_user_email");
+      localStorage.removeItem("svea_session_token");
+      window.location.replace("login.html");
+    }
+
+    if (!sessionToken || !storedUid || (queryUid && queryUid !== storedUid)) {
+      clearAuthAndRedirectLogin();
+    }
+
+    const uid = storedUid;
+
+    async function authedWorkerFetch(payload) {
+      const res = await fetch(WORKER_B_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${sessionToken}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 401) {
+        clearAuthAndRedirectLogin();
+        throw new Error("Session expired");
+      }
+      return res.json();
     }
 
     document.getElementById("backDashboardLink").href = `dashboard.html?uid=${encodeURIComponent(uid)}`;
@@ -276,12 +301,7 @@
 
     async function loadAccountData() {
       try {
-        const res = await fetch(WORKER_B_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ uid })
-        });
-        const json = await res.json();
+        const json = await authedWorkerFetch({ uid });
         if (!json.success) throw new Error(json.error || "Failed to load account");
 
         document.getElementById("accountEmailDisplay").innerText = json.email || uid;
@@ -309,12 +329,9 @@
         if (es.configured) {
           const pill = document.getElementById("smtpStatusPill");
           pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
-          pill.innerText = `✓ Ready (${es.sendEmail})`;
+          pill.innerText = `✓ Ready (${es.sendEmail || es.senderEmail || ""})`;
         }
 
-
-
-        // 匹配下拉预设
         const hostLower = (es.smtpHost || "").toLowerCase();
         if (hostLower.includes("gmail")) document.getElementById("emailProviderPreset").value = "gmail";
         else if (hostLower.includes("office365") || hostLower.includes("outlook")) document.getElementById("emailProviderPreset").value = "m365";
@@ -346,16 +363,11 @@
       };
 
       try {
-        const res = await fetch(WORKER_B_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            uid,
-            action: "updateBillingProfile",
-            billingProfile
-          })
+        const json = await authedWorkerFetch({
+          uid,
+          action: "updateBillingProfile",
+          billingProfile
         });
-        const json = await res.json();
         if (!json.success) throw new Error(json.error || "Save failed");
 
         localStorage.setItem(`nordic_billing_${uid}`, JSON.stringify(json.billingProfile));
@@ -386,16 +398,11 @@
       };
 
       try {
-        const res = await fetch(WORKER_B_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            uid,
-            action: "updateEmailSettings",
-            emailSettings: payload
-          })
+        const json = await authedWorkerFetch({
+          uid,
+          action: "updateEmailSettings",
+          emailSettings: payload
         });
-        const json = await res.json();
         if (!json.success) throw new Error(json.error || "Failed to save email settings");
 
         document.getElementById("smtpPass").value = "";
@@ -426,16 +433,11 @@
       };
 
       try {
-        const res = await fetch(WORKER_B_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            uid,
-            action: "testEmailSettings",
-            emailSettings: draftSettings
-          })
+        const json = await authedWorkerFetch({
+          uid,
+          action: "testEmailSettings",
+          emailSettings: draftSettings
         });
-        const json = await res.json();
         if (!json.success) throw new Error(json.error || "Test email failed");
 
         statusEl.innerHTML = `<span class="text-emerald-600 font-semibold">✓ Test bilingual email sent to ${json.sentTo}! Check your inbox.</span>`;
@@ -447,7 +449,9 @@
       }
     }
 
-    loadAccountData();
+    if (sessionToken && storedUid) {
+      loadAccountData();
+    }
   </script>
 </body>
 </html>
