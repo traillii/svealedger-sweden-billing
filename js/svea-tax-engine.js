@@ -353,9 +353,4 @@
   }
   global.SveaTaxEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);
-"""
 
-with open("svea-tax-engine.js", "w", encoding="utf-8") as f:
-    f.write(upgraded_js.strip() + "\n")
-
-print("Upgraded svea-tax-engine.js successfully.")
