@@ -268,7 +268,20 @@
     const CURRENT_UID = urlParams.get("uid") || localStorage.getItem("nordic_uid") || "";
 
     let ledgerRows = [];
-
+    function getSessionToken() {
+      return localStorage.getItem("svea_session_token") || "";
+    }
+    
+    function handleUnauthorized() {
+      localStorage.removeItem("svea_session_token");
+      localStorage.removeItem("nordic_uid");
+      localStorage.removeItem("nordic_user_email");
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "AUTH_EXPIRED" }, "*");
+      } else {
+        window.location.href = "login.html";
+      }
+    }
     function notifyParentHeight() {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({
@@ -383,21 +396,40 @@
 
       try {
         const query = CURRENT_UID ? `?uid=${encodeURIComponent(CURRENT_UID)}` : "";
+        const token = getSessionToken();
+        const authHeaders = token ? { "Authorization": `Bearer ${token}` } : {};
+        const workerBHeaders = {
+          "Content-Type": "application/json",
+          ...authHeaders
+        };
 
-        const [expRes, invBRes, invCRes] = await Promise.all([
-          fetch(`${WORKER_C_URL}/api/expenses${query}`).then(r => r.json()).catch(() => ({ data: [] })),
+        const [expRes, invBRes] = await Promise.all([
+          fetch(`${WORKER_C_URL}/api/expenses${query}`, {
+            headers: authHeaders
+          }).then(async r => {
+            if (r.status === 401) {
+              handleUnauthorized();
+              return { data: [] };
+            }
+            return r.ok ? r.json() : ({ data: [] });
+          }).catch(() => ({ data: [] })),
           fetch(WORKER_B_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: workerBHeaders,
             body: JSON.stringify({ uid: CURRENT_UID, action: "listInvoices" })
-          }).then(r => r.json()).catch(() => ({ list: [] })),
-          fetch(`${WORKER_C_URL}/api/invoices${query}`).then(r => r.ok ? r.json() : ({ data: [] })).catch(() => ({ data: [] }))
+          }).then(async r => {
+            if (r.status === 401) {
+              handleUnauthorized();
+              return { list: [] };
+            }
+            return r.ok ? r.json() : ({ list: [] });
+          }).catch(() => ({ list: [] }))
         ]);
 
         const expenses = expRes.data || [];
         const invoices = (invBRes.list && invBRes.list.length)
           ? invBRes.list
-          : (invBRes.invoices && invBRes.invoices.length ? invBRes.invoices : (invCRes.data || []));
+          : (invBRes.invoices || []);
 
         const yearMap = {};
         const ensureYear = (yr) => {
