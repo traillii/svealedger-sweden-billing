@@ -233,10 +233,6 @@ function formatDirectMoney(amountInSek){
     return `€${eurVal.toFixed(2)}`;
   }
   return `${num.toFixed(2)} kr`;
-}(amount){
-  const num = Number(amount || 0);
-  const val = num.toFixed(2);
-  return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
 }
 
 function getBillingProfile(){
