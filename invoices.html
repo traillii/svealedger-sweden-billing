@@ -144,6 +144,43 @@
 // ==================== 发票管理状态与初始化 ====================
 const WORKER_B_URL = "https://us-xiaoyan.qq596337481.workers.dev";
 let uid = "";
+function getSessionToken() {
+return localStorage.getItem("svea_session_token") || "";
+}
+
+function handleUnauthorized() {
+  localStorage.removeItem("svea_session_token");
+  localStorage.removeItem("nordic_uid");
+  localStorage.removeItem("nordic_user_email");
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: "AUTH_EXPIRED" }, "*");
+  } else {
+    window.location.href = "login.html";
+  }
+}
+
+async function workerBFetch(payload) {
+  const token = getSessionToken();
+  const headers = {
+    "Content-Type": "application/json"
+  };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(WORKER_B_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new Error("未登录或会话已过期，请重新登录");
+  }
+
+  return await res.json();
+}
 let activeCurrency = "SEK";
 let eurToSekRate = 11.35;
 let currentModalNetEur = 0;
@@ -334,12 +371,7 @@ async function loadClientOptions(selectedClientId = ""){
   const now = Date.now();
   if(clientListCache.length === 0 || (now - clientCacheTime > 15000)){
     invClientSel.innerHTML = `<option value="">-- Loading clients... --</option>`;
-    const res = await fetch(WORKER_B_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ uid, action: "getClientList" })
-    });
-    const json = await res.json();
+    const json = await workerBFetch({ uid, action: "getClientList" });
     clientListCache = json.success ? (json.clients || []) : [];
     clientCacheTime = Date.now();
   }
@@ -363,12 +395,7 @@ async function loadClientOptions(selectedClientId = ""){
 
 async function loadProjectByClient(clientId, selectedProjectId = ""){
   invProjectSel.innerHTML = `<option value="">-- Loading projects... --</option>`;
-  const res = await fetch(WORKER_B_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ uid, action: "getProjectsByClient", clientId })
-  });
-  const json = await res.json();
+  const json = await workerBFetch({ uid, action: "getProjectsByClient", clientId });
   invProjectSel.innerHTML = `<option value="">-- Select Project --</option>`;
   if(json.success){
     (json.projects || []).forEach(p => {
@@ -390,12 +417,7 @@ async function fillProjectInfo(projectId){
     updateLiveInvoicePreview();
     return;
   }
-  const res = await fetch(WORKER_B_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ uid, action: "getProjectDetail", projectId })
-  });
-  const ret = await res.json();
+  const ret = await workerBFetch({ uid, action: "getProjectDetail", projectId });
   if(ret.success){
     currentModalNetEur = Number(ret.netAmount || 0);
   }else{
@@ -485,16 +507,11 @@ function renderInvoiceTable(){
 async function deleteInvoice(inv){
   if(!confirm(`Archive and remove invoice "${inv.invoiceId}"?`)) return;
   try {
-    const res = await fetch(WORKER_B_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "deleteInvoice",
-        uid,
-        pageId: inv.id
-      })
+    const ret = await workerBFetch({
+      action: "deleteInvoice",
+      uid,
+      pageId: inv.id
     });
-    const ret = await res.json();
     if(ret.success){
       await loadInvoiceList();
     } else {
@@ -507,21 +524,16 @@ async function deleteInvoice(inv){
 
 async function quickUpdateInvoiceStatus(inv, nextStatus){
   try {
-    const res = await fetch(WORKER_B_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "editInvoice",
-        uid,
-        pageId: inv.id,
-        invoiceId: inv.invoiceId,
-        clientPageId: inv.clientPageId,
-        projectPageId: inv.projectPageId,
-        dueDate: inv.dueDate,
-        paymentStatus: nextStatus
-      })
+    const ret = await workerBFetch({
+      action: "editInvoice",
+      uid,
+      pageId: inv.id,
+      invoiceId: inv.invoiceId,
+      clientPageId: inv.clientPageId,
+      projectPageId: inv.projectPageId,
+      dueDate: inv.dueDate,
+      paymentStatus: nextStatus
     });
-    const ret = await res.json();
     if(ret.success){
       await loadInvoiceList();
     } else {
@@ -623,12 +635,7 @@ async function loadInvoiceList(){
   const tbody = document.getElementById("invTableBody");
   tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">Loading invoices...</td></tr>`;
   try{
-    const res = await fetch(WORKER_B_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "listInvoices", uid })
-    });
-    const ret = await res.json();
+  const ret = await workerBFetch({ action: "listInvoices", uid });
     if(!ret.success){
       tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-red-500">${escapeHtml(ret.error || "Failed to load invoices")}</td></tr>`;
       return;
@@ -716,12 +723,7 @@ async function saveInvoice(){
   };
   const actionName = editPageId ? "editInvoice" : "addInvoice";
   try{
-    const res = await fetch(WORKER_B_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: actionName, ...payload })
-    });
-    const ret = await res.json();
+  const ret = await workerBFetch({ action: actionName, ...payload });
     if(ret.success){
       closeModal();
       await loadInvoiceList();
