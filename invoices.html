@@ -144,8 +144,9 @@
 // ==================== 发票管理状态与初始化 ====================
 const WORKER_B_URL = "https://us-xiaoyan.qq596337481.workers.dev";
 let uid = "";
+
 function getSessionToken() {
-return localStorage.getItem("svea_session_token") || "";
+  return localStorage.getItem("svea_session_token") || "";
 }
 
 function handleUnauthorized() {
@@ -179,8 +180,18 @@ async function workerBFetch(payload) {
     throw new Error("未登录或会话已过期，请重新登录");
   }
 
-  return await res.json();
+  const text = await res.text();
+  try {
+    const data = JSON.parse(text);
+    if (!res.ok && data.success === undefined) {
+      return { success: false, error: data.error || data.message || `HTTP ${res.status}` };
+    }
+    return data;
+  } catch (e) {
+    return { success: false, error: text || `HTTP ${res.status}` };
+  }
 }
+
 let activeCurrency = "SEK";
 let eurToSekRate = 11.35;
 let currentModalNetEur = 0;
@@ -214,11 +225,13 @@ function formatMoney(amountInEur){
   const val = convertAmountFromEur(amountInEur).toFixed(2);
   return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
 }
+
 function formatDirectMoney(amount){
   const num = Number(amount || 0);
   const val = num.toFixed(2);
   return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
 }
+
 function getBillingProfile(){
   try {
     return JSON.parse(localStorage.getItem(`nordic_billing_${uid}`) || "null");
@@ -266,6 +279,13 @@ function inferTaxRule(client){
     return { rate: 0, desc: `${region} cross-border export: 0% VAT typically applies` };
   }
   return { rate: 25, desc: "Region unassigned; defaulting to 25% until server evaluation" };
+}
+
+function applyClientTaxRule(clientId){
+  const clientObj = clientListCache.find(c => c.id === clientId);
+  const rule = inferTaxRule(clientObj);
+  document.getElementById("invVatRate").value = `${rule.rate.toFixed(2)}%`;
+  document.getElementById("taxRuleHint").innerText = rule.desc;
 }
 
 function updateLiveInvoicePreview(){
@@ -326,17 +346,11 @@ document.addEventListener("DOMContentLoaded", async function(){
 
   invClientSel.onchange = async function(){
     const clientId = this.value;
-    invProjectSel.innerHTML = `<option value="">-- Select Project --</option>`;
     currentModalNetEur = 0;
     invNetInput.value = "";
-    const clientObj = clientListCache.find(c => c.id === clientId);
-    const rule = inferTaxRule(clientObj);
-    document.getElementById("invVatRate").value = `${rule.rate.toFixed(2)}%`;
-    document.getElementById("taxRuleHint").innerText = rule.desc;
+    applyClientTaxRule(clientId);
     updateLiveInvoicePreview();
-    if(clientId){
-      await loadProjectByClient(clientId);
-    }
+    await loadProjectByClient(clientId);
   };
 
   invProjectSel.onchange = async function(){
@@ -390,14 +404,14 @@ async function loadClientOptions(selectedClientId = ""){
 
   if(selectedClientId){
     invClientSel.value = selectedClientId;
-    const clientObj = clientListCache.find(c => c.id === selectedClientId);
-    const rule = inferTaxRule(clientObj);
-    document.getElementById("invVatRate").value = `${rule.rate.toFixed(2)}%`;
-    document.getElementById("taxRuleHint").innerText = rule.desc;
+    applyClientTaxRule(selectedClientId);
   }
 }
 
 async function loadProjectByClient(clientId, selectedProjectId = ""){
+  invProjectSel.innerHTML = `<option value="">-- Select Project --</option>`;
+  if(!clientId) return;
+
   invProjectSel.innerHTML = `<option value="">-- Loading projects... --</option>`;
   const json = await workerBFetch({ uid, action: "getProjectsByClient", clientId });
   invProjectSel.innerHTML = `<option value="">-- Select Project --</option>`;
@@ -422,14 +436,10 @@ async function fillProjectInfo(projectId){
     return;
   }
   const ret = await workerBFetch({ uid, action: "getProjectDetail", projectId });
-  if(ret.success){
-    currentModalNetEur = Number(ret.netAmount || 0);
-  }else{
-    currentModalNetEur = 0;
-  }
+  currentModalNetEur = ret.success ? Number(ret.netAmount || 0) : 0;
   updateLiveInvoicePreview();
 }
-  
+
 function renderInvoiceTable(){
   const tbody = document.getElementById("invTableBody");
   tbody.innerHTML = "";
@@ -457,9 +467,9 @@ function renderInvoiceTable(){
       <td class="p-3 font-medium text-gray-900 font-mono text-xs">${escapeHtml(inv.invoiceId || '-')}</td>
       <td class="p-3 text-gray-700 text-xs font-medium">${escapeHtml(inv.clientName || '-')}</td>
       <td class="p-3 text-gray-600 text-xs">${escapeHtml(inv.projectName || '-')}</td>
-      <td class="p-3 text-right text-gray-700">${formatMoney(inv.netAmount)}</td>
+      <td class="p-3 text-right text-gray-700">${formatDirectMoney(inv.netAmount)}</td>
       <td class="p-3 text-center text-gray-600">${Number(inv.vatRate || 0).toFixed(0)}%</td>
-      <td class="p-3 text-right font-semibold text-emerald-600">${formatMoney(inv.grossTotal)}</td>
+      <td class="p-3 text-right font-semibold text-emerald-600">${formatDirectMoney(inv.grossTotal)}</td>
       <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColor}">${escapeHtml(inv.paymentStatus)}</span></td>
       <td class="p-3 text-gray-500 text-xs">${escapeHtml(inv.dueDate || "")}</td>
       <td class="p-3 text-center whitespace-nowrap">
@@ -594,19 +604,19 @@ function openFakturaPreview(inv){
       <tbody>
         <tr class="border-b border-slate-100">
           <td class="py-3 font-medium">${escapeHtml(inv.projectName || "Professional Services")}</td>
-          <td class="py-3 text-right">${formatMoney(net)}</td>
+          <td class="py-3 text-right">${formatDirectMoney(net)}</td>
           <td class="py-3 text-center">${Number(inv.vatRate || 0).toFixed(0)}%</td>
-          <td class="py-3 text-right font-semibold">${formatMoney(gross)}</td>
+          <td class="py-3 text-right font-semibold">${formatDirectMoney(gross)}</td>
         </tr>
       </tbody>
     </table>
 
     <div class="flex justify-end">
       <div class="w-64 space-y-1.5 text-xs">
-        <div class="flex justify-between text-slate-500"><span>Net Subtotal:</span><span>${formatMoney(net)}</span></div>
-        <div class="flex justify-between text-slate-500"><span>VAT (${Number(inv.vatRate || 0).toFixed(0)}%):</span><span>${formatMoney(vatAmt)}</span></div>
+        <div class="flex justify-between text-slate-500"><span>Net Subtotal:</span><span>${formatDirectMoney(net)}</span></div>
+        <div class="flex justify-between text-slate-500"><span>VAT (${Number(inv.vatRate || 0).toFixed(0)}%):</span><span>${formatDirectMoney(vatAmt)}</span></div>
         <div class="flex justify-between text-sm font-bold text-slate-900 pt-1.5 border-t border-slate-200">
-          <span>Amount Due:</span><span>${formatMoney(gross)}</span>
+          <span>Amount Due:</span><span>${formatDirectMoney(gross)}</span>
         </div>
       </div>
     </div>
@@ -639,7 +649,7 @@ async function loadInvoiceList(){
   const tbody = document.getElementById("invTableBody");
   tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">Loading invoices...</td></tr>`;
   try{
-  const ret = await workerBFetch({ action: "listInvoices", uid });
+    const ret = await workerBFetch({ action: "listInvoices", uid });
     if(!ret.success){
       tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-red-500">${escapeHtml(ret.error || "Failed to load invoices")}</td></tr>`;
       return;
@@ -727,7 +737,7 @@ async function saveInvoice(){
   };
   const actionName = editPageId ? "editInvoice" : "addInvoice";
   try{
-  const ret = await workerBFetch({ action: actionName, ...payload });
+    const ret = await workerBFetch({ action: actionName, ...payload });
     if(ret.success){
       closeModal();
       await loadInvoiceList();
