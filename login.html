@@ -528,6 +528,7 @@
                     msgEl.style.color = '#137333';
                     msgEl.textContent = 'Signed in successfully! Opening workspace...';
                     console.log('login response:', { resolvedUserId, hasToken: Boolean(sessionToken), data });
+                    debugger;
                     setTimeout(() => {
                         window.location.href = `dashboard.html?uid=${encodeURIComponent(resolvedUserId)}`;
                     }, 600);
