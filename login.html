@@ -509,7 +509,8 @@
                 if (response.ok) {
                     const resolvedEmail = data.Email || Email;
                     const resolvedUserId = data.User_ID || data.uid || '';
-
+                    const sessionToken = data.token || data.sessionToken || '';
+                
                     if (!resolvedUserId) {
                         msgEl.style.color = '#C5221F';
                         msgEl.textContent = 'Login API did not return User_ID: ' + JSON.stringify(data);
@@ -517,10 +518,13 @@
                         btn.textContent = 'Sign In';
                         return;
                     }
-
+                
                     localStorage.setItem('nordic_user_email', resolvedEmail);
                     localStorage.setItem('nordic_uid', resolvedUserId);
-
+                    if (sessionToken) {
+                        localStorage.setItem('svea_session_token', sessionToken);
+                    }
+                
                     msgEl.style.color = '#137333';
                     msgEl.textContent = 'Signed in successfully! Opening workspace...';
                     setTimeout(() => {
