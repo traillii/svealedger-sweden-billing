@@ -226,7 +226,14 @@ function formatMoney(amountInEur){
   return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
 }
 
-function formatDirectMoney(amount){
+function formatDirectMoney(amountInSek){
+  const num = Number(amountInSek || 0);
+  if (activeCurrency === "EUR") {
+    const eurVal = eurToSekRate > 0 ? (num / eurToSekRate) : num;
+    return `€${eurVal.toFixed(2)}`;
+  }
+  return `${num.toFixed(2)} kr`;
+}(amount){
   const num = Number(amount || 0);
   const val = num.toFixed(2);
   return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
