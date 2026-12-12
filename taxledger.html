@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nordic Tax Ledger | Nordic CRM</title>
+  <title>SveaLedger Workspace | Swedish Client, Project & Tax Portal</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -257,7 +257,7 @@
     </div>
 
     <div class="disclaimer">
-      <strong>Tax Estimation Notice:</strong> Base accounting figures are stored in EUR and converted dynamically to your active workspace display currency. Swedish self-employed social security (<em>Egenavgifter</em>) is estimated at 28.97% after the 25% standard deduction (~21.73% effective rate on net profit) and average municipal income tax (<em>Kommunalskatt</em>) at ~32% on taxable net business profit. Always verify final filings with Skatteverket.
+      <strong>Tax Estimation Notice:</strong> Base ledger figures use SEK (kr) as the workspace base currency and convert dynamically when EUR display is selected. Swedish self-employed social security (<em>Egenavgifter</em>) is estimated at 28.97% after the 25% standard deduction (~21.73% effective rate on net profit) and average municipal income tax (<em>Kommunalskatt</em>) at ~32% on taxable net business profit. Always verify final filings with Skatteverket.
     </div>
   </div>
 
@@ -268,10 +268,11 @@
     const CURRENT_UID = urlParams.get("uid") || localStorage.getItem("nordic_uid") || "";
 
     let ledgerRows = [];
+
     function getSessionToken() {
       return localStorage.getItem("svea_session_token") || "";
     }
-    
+
     function handleUnauthorized() {
       localStorage.removeItem("svea_session_token");
       localStorage.removeItem("nordic_uid");
@@ -282,6 +283,7 @@
         window.location.href = "login.html";
       }
     }
+
     function notifyParentHeight() {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({
@@ -294,10 +296,12 @@
 
     function getActiveCurrencyState() {
       let currency =
+        urlParams.get("currency") ||
         localStorage.getItem("nordic_display_currency") ||
         localStorage.getItem("nordic_currency") ||
         "SEK";
       let rate = parseFloat(
+        urlParams.get("fx") ||
         localStorage.getItem("nordic_eur_sek_rate") ||
         localStorage.getItem("nordic_eur_to_sek") ||
         localStorage.getItem("nordic_fx_rate") ||
@@ -327,14 +331,14 @@
       return { currency, rate };
     }
 
-    function fmtMoney(eurVal) {
+    function fmtMoney(sekVal) {
       const { currency, rate } = getActiveCurrencyState();
-      const num = Number(eurVal || 0);
-      if (currency === "SEK") {
-        const sekVal = num * rate;
-        return sekVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr";
+      const num = Number(sekVal || 0);
+      if (currency === "EUR") {
+        const eurVal = rate > 0 ? (num / rate) : num;
+        return "€" + eurVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
-      return "€" + num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr";
     }
 
     function bindParentCurrencyListeners() {
@@ -518,7 +522,7 @@
       const currBadge = document.getElementById("currencyBadge");
       currBadge.innerText = currency === "SEK"
         ? `SEK (kr) · 1 EUR = ${rate.toFixed(2)} SEK`
-        : `EUR (€) · Base Ledger Currency`;
+        : `EUR (€) · 1 EUR = ${rate.toFixed(2)} SEK`;
 
       const selectedYear = document.getElementById("yearFilter").value;
       const filtered = selectedYear === "ALL"
@@ -579,7 +583,7 @@
     function exportLedgerCsv() {
       if (!ledgerRows.length) return;
       const { currency, rate } = getActiveCurrencyState();
-      const mult = currency === "SEK" ? rate : 1;
+      const mult = (currency === "EUR" && rate > 0) ? (1 / rate) : 1;
 
       const headers = [
         "Tax Year",
