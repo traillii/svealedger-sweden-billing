@@ -38,11 +38,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     const userId = user.User_ID || user.uid || "";
+    const secret = env.SESSION_SECRET || env.JWT_SECRET;
     const cookie = await createSessionCookie(
       user.id,
       user.Email,
       env.JWT_SECRET
     );
+    const token = await signBearerToken(userId, user.Email, secret);
 
     return new Response(
       JSON.stringify({
@@ -50,6 +52,7 @@ export async function onRequestPost({ request, env }) {
         Email: user.Email,
         User_ID: userId,
         uid: userId,
+        token,
       }),
       {
         status: 200,
