@@ -377,7 +377,43 @@
   <script>
     const WORKER_URL = "https://workerc.qq596337481.workers.dev";
     const urlParams = new URLSearchParams(window.location.search);
-    const CURRENT_UID = urlParams.get("uid") || localStorage.getItem("nordic_uid") || "";
+    const queryUid = (urlParams.get("uid") || "").trim();
+    const storedUid = (localStorage.getItem("nordic_uid") || "").trim();
+    const sessionToken = (localStorage.getItem("svea_session_token") || "").trim();
+
+    function handleUnauthorized() {
+      localStorage.removeItem("svea_session_token");
+      localStorage.removeItem("nordic_uid");
+      localStorage.removeItem("nordic_user_email");
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "AUTH_EXPIRED" }, "*");
+      } else {
+        window.location.replace("login.html");
+      }
+    }
+
+    if (!sessionToken || !storedUid || (queryUid && queryUid !== storedUid)) {
+      handleUnauthorized();
+    }
+
+    const CURRENT_UID = storedUid;
+
+    async function authedWorkerCFetch(path, options = {}) {
+      const headers = {
+        ...(options.headers || {}),
+        "Authorization": `Bearer ${sessionToken}`
+      };
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(`${WORKER_URL}${path}`, { ...options, headers });
+      if (res.status === 401) {
+        handleUnauthorized();
+        throw new Error("未登录或会话已过期，请重新登录");
+      }
+      return res;
+    }
+
     let activeCurrency = urlParams.get("currency") || localStorage.getItem("nordic_display_currency") || localStorage.getItem("nordic_currency") || "SEK";
     let eurToSekRate = parseFloat(urlParams.get("fx") || localStorage.getItem("nordic_eur_sek_rate") || localStorage.getItem("nordic_eur_to_sek") || "11.35");
     if (!eurToSekRate || eurToSekRate <= 0) eurToSekRate = 11.35;
@@ -600,9 +636,8 @@
       statusEl.innerText = "✨ Extracting merchant, tax ID, date, FX conversion, and Swedish MOMS rate...";
       notifyParentHeight();
       try {
-        const res = await fetch(`${WORKER_URL}/api/ocr`, {
+        const res = await authedWorkerCFetch("/api/ocr", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64: base64Str }),
         });
         const json = await res.json();
@@ -699,13 +734,11 @@
     }
 
     async function loadExpenses() {
-      if (!CURRENT_UID) {
-        document.getElementById("expenseTableBody").innerHTML =
-          `<tr><td colspan="13" style="text-align:center; color:var(--danger); padding:24px;">Missing workspace UID. Please sign in again.</td></tr>`;
+      if (!sessionToken || !CURRENT_UID) {
         return;
       }
       try {
-        const res = await fetch(`${WORKER_URL}/api/expenses?uid=${encodeURIComponent(CURRENT_UID)}`);
+        const res = await authedWorkerCFetch(`/api/expenses?uid=${encodeURIComponent(CURRENT_UID)}`);
         const json = await res.json();
         if (!json.success) throw new Error(json.error);
         allExpenses = json.data || [];
@@ -874,9 +907,8 @@
           originalAmount: lastOcrMeta && lastOcrMeta.converted ? lastOcrMeta.originalAmount : undefined,
           originalCurrency: lastOcrMeta && lastOcrMeta.converted ? lastOcrMeta.currency : undefined,
         };
-        const res = await fetch(`${WORKER_URL}/api/expenses`, {
+        const res = await authedWorkerCFetch("/api/expenses", {
           method: editId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
         const json = await res.json();
@@ -911,7 +943,7 @@
       img.style.display = "none";
       dlLink.style.display = "none";
       try {
-        const res = await fetch(`${WORKER_URL}/api/receipt?pageId=${encodeURIComponent(pageId)}&uid=${encodeURIComponent(CURRENT_UID)}`);
+        const res = await authedWorkerCFetch(`/api/receipt?pageId=${encodeURIComponent(pageId)}&uid=${encodeURIComponent(CURRENT_UID)}`);
         const json = await res.json();
         if (!json.success) throw new Error(json.error);
         if (!json.receiptData) {
@@ -935,7 +967,7 @@
     async function deleteExpense(id) {
       if (!confirm("Archive and remove this expense record?")) return;
       try {
-        const res = await fetch(`${WORKER_URL}/api/expenses?id=${encodeURIComponent(id)}&uid=${encodeURIComponent(CURRENT_UID)}`, {
+        const res = await authedWorkerCFetch(`/api/expenses?id=${encodeURIComponent(id)}&uid=${encodeURIComponent(CURRENT_UID)}`, {
           method: "DELETE",
         });
         const json = await res.json();
@@ -946,8 +978,9 @@
       }
     }
 
-    loadExpenses();
+    if (sessionToken && storedUid) {
+      loadExpenses();
+    }
   </script>
 </body>
 </html>
-
