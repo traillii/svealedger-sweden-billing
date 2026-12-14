@@ -336,11 +336,161 @@
       totalTaxReserve
     };
   }
+    /**
+   * Calculate tax breakdown for a single expense from gross amount (incl. VAT).多汇率测算
+   */
+function resolveDeductibilityRatio(taxDeductibility, customRatioPct) {
+    const status = String(taxDeductibility || "Fully Deductible").trim().toLowerCase();
+    if (status === "non-deductible") {
+      return 0;
+    }
+    if (status === "partially deductible") {
+      const pct = Number(customRatioPct);
+      const validPct = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 50;
+      return validPct / 100;
+    }
+    return 1;
+  }
 
+  function normalizeInputVatRateDecimal(inputVatRate) {
+    const num = Number(inputVatRate);
+    if (!Number.isFinite(num) || num < 0) return 0.25;
+    return num > 1 ? num / 100 : num;
+  }
+
+  /**
+   * Calculate tax breakdown for a single expense from gross amount (incl. VAT).
+   */
+  function calculateExpenseTax(params) {
+    const p = params || {};
+    const grossPaid = Math.max(0, Number(p.grossPaid || 0));
+    const vatRate = normalizeInputVatRateDecimal(p.inputVatRate);
+    const ratio = resolveDeductibilityRatio(p.taxDeductibility, p.deductRatioPct);
+
+    const netExpense = round2(grossPaid / (1 + vatRate));
+    const totalVat = round2(grossPaid - netExpense);
+    const reclaimableInputVat = round2(totalVat * ratio);
+    const eligibleDeductibleAmount = round2(netExpense * ratio);
+
+    return {
+      grossPaid: round2(grossPaid),
+      inputVatRate: vatRate,
+      deductRatio: ratio,
+      netExpense,
+      totalVat,
+      reclaimableInputVat,
+      eligibleDeductibleAmount
+    };
+  }
+
+  /**
+   * Summarize multi-rate VAT lines on a receipt (e.g., 12% food + 25% alcohol).
+   */
+  function calculateMultiRateExpenseSummary(lines, fallbackDeductibility, fallbackRatioPct) {
+    const list = Array.isArray(lines) ? lines : [];
+    let sumGross = 0;
+    let sumNet = 0;
+    let sumVat = 0;
+    let sumReclaimableVat = 0;
+    let sumEligibleDeductible = 0;
+
+    const items = list.map(function (line, idx) {
+      const rate = normalizeInputVatRateDecimal(line && line.rate);
+      const status = (line && line.taxDeductibility) || fallbackDeductibility || "Fully Deductible";
+      const ratioPct = line && line.deductRatioPct !== undefined ? line.deductRatioPct : fallbackRatioPct;
+      const ratio = resolveDeductibilityRatio(status, ratioPct);
+
+      let gross = Number(line && line.grossPaid);
+      let vat = Number(line && line.vatAmount);
+      let net = 0;
+
+      if (Number.isFinite(gross) && gross > 0) {
+        net = round2(gross / (1 + rate));
+        vat = Number.isFinite(vat) && vat >= 0 ? round2(vat) : round2(gross - net);
+      } else if (Number.isFinite(vat) && vat >= 0 && rate > 0) {
+        net = round2(vat / rate);
+        gross = round2(net + vat);
+      } else {
+        gross = 0;
+        net = 0;
+        vat = 0;
+      }
+
+      const reclaimableVat = round2(vat * ratio);
+      const eligibleDeductible = round2(net * ratio);
+
+      sumGross = round2(sumGross + gross);
+      sumNet = round2(sumNet + net);
+      sumVat = round2(sumVat + vat);
+      sumReclaimableVat = round2(sumReclaimableVat + reclaimableVat);
+      sumEligibleDeductible = round2(sumEligibleDeductible + eligibleDeductible);
+
+      return {
+        index: idx,
+        label: (line && line.label) || (Math.round(rate * 100) + "% VAT"),
+        rate: rate,
+        grossPaid: round2(gross),
+        netExpense: net,
+        vatAmount: vat,
+        taxDeductibility: status,
+        deductRatioPct: Number(ratioPct) || 0,
+        reclaimableInputVat: reclaimableVat,
+        eligibleDeductibleAmount: eligibleDeductible
+      };
+    });
+
+    return {
+      items: items,
+      grossPaid: sumGross,
+      netExpense: sumNet,
+      totalVat: sumVat,
+      reclaimableInputVat: sumReclaimableVat,
+      eligibleDeductibleAmount: sumEligibleDeductible
+    };
+  }
+
+  /**
+   * Build individual expense payloads for multi-rate receipt splitting.
+   */
+  function buildSplitExpensePayloads(params) {
+    const p = params || {};
+    const basePayload = p.basePayload || {};
+    const lines = Array.isArray(p.lines) ? p.lines : [];
+    const receiptBase64 = p.receiptBase64 || "";
+    const receiptName = p.receiptName || "";
+
+    const validLines = lines.filter(function (line) {
+      return Number(line && line.grossPaid) > 0;
+    });
+
+    return validLines.map(function (line, idx) {
+      const rate = normalizeInputVatRateDecimal(line.rate);
+      const status = line.taxDeductibility || basePayload.taxDeductibility || "Fully Deductible";
+      const ratioPct = line.deductRatioPct !== undefined
+        ? Number(line.deductRatioPct)
+        : (basePayload.deductRatio !== undefined ? Number(basePayload.deductRatio) : 100);
+      const labelTag = line.label ? (line.label + " " + Math.round(rate * 100) + "%") : (Math.round(rate * 100) + "%");
+
+      return Object.assign({}, basePayload, {
+        transactionName: String(basePayload.transactionName || "") + " [" + labelTag + "]",
+        grossPaid: round2(line.grossPaid),
+        inputVatRate: rate,
+        taxDeductibility: status,
+        deductRatio: status === "Non-deductible" ? 0 : (status === "Partially Deductible" ? ratioPct : 100),
+        receiptBase64: idx === 0 ? receiptBase64 : "",
+        receiptName: idx === 0 ? receiptName : ""
+      });
+    });
+  }
   const api = {
     evaluateInvoiceTax,
     calculateTaxReserve,
+    calculateExpenseTax,
+    calculateMultiRateExpenseSummary,
+    buildSplitExpensePayloads,
     resolveDomesticRateByCategory,
+    resolveDeductibilityRatio,
+    normalizeInputVatRateDecimal,
     normalizeRegion,
     normalizeCustomerType,
     normalizeSupplyType,
