@@ -195,7 +195,6 @@
 </head>
 <body>
   <div class="container">
-    <!-- 顶部税务与支出 KPI 汇总 -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-title">Total Gross Paid</div>
@@ -215,7 +214,6 @@
       </div>
     </div>
 
-    <!-- 顶部操作栏 -->
     <div class="header-bar">
       <div>
         <h2>Expenses & Capital Assets</h2>
@@ -232,7 +230,6 @@
       </div>
     </div>
 
-    <!-- 新增 / 编辑支出 / 固定资产表单 -->
     <div class="form-panel" id="expenseFormPanel">
       <h3 id="expenseFormTitle">Record Expense or Capital Asset</h3>
       <input type="hidden" id="editExpenseId" value="" />
@@ -242,8 +239,8 @@
           <input type="text" id="transactionName" placeholder="e.g. AWS EMEA / ICA Supermarket" required />
         </div>
         <div class="form-group">
-          <label>Tax / Org ID (Org.nr / VAT)</label>
-          <input type="text" id="taxId" placeholder="e.g. 556xxx-xxxx / SE556xxx" />
+          <label>Org.nr (Sweden)</label>
+          <input type="text" id="orgNr" placeholder="e.g. 556987-1234" />
         </div>
         <div class="form-group">
           <label>Invoice Date</label>
@@ -303,11 +300,10 @@
         </div>
       </div>
 
-      <!-- 票据上传与 AI OCR 识别区 -->
       <div class="upload-box">
         <div style="font-size:24px;">🧾</div>
         <div style="font-weight:600; margin-top:4px;">Receipt Archive & AI Extraction</div>
-        <div style="font-size:12px; color:var(--muted);">Images are compressed and archived automatically. AI extracts merchant, tax ID, invoice date, FX conversion, and Swedish MOMS rates.</div>
+        <div style="font-size:12px; color:var(--muted);">Images are compressed and archived automatically. AI extracts merchant, Org.nr, invoice date, FX conversion, and Swedish MOMS rates.</div>
         <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleImageFile(this)" />
         <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleImageFile(this)" />
         <div class="upload-btns">
@@ -319,7 +315,6 @@
         <div id="ocrStatus" class="ocr-banner"></div>
       </div>
 
-      <!-- 实时净额与可抵扣税额预览条 -->
       <div class="calc-bar">
         <span><strong>Net Expense:</strong> <span id="prevNet">€0.00</span></span>
         <span><strong>Reclaimable Input VAT:</strong> <span id="prevVat" style="color:var(--success);">€0.00</span></span>
@@ -332,13 +327,12 @@
       </div>
     </div>
 
-    <!-- 支出明细表格 -->
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>Merchant / Transaction</th>
-            <th>Tax ID</th>
+            <th>Org.nr</th>
             <th>Date</th>
             <th>Receipt</th>
             <th>Category & Type</th>
@@ -359,7 +353,6 @@
     </div>
   </div>
 
-  <!-- 票据原图预览弹窗 -->
   <div class="modal" id="receiptModal" onclick="if(event.target===this) closeModal()">
     <div class="modal-content">
       <div class="modal-header">
@@ -473,7 +466,7 @@
       document.getElementById("expenseFormTitle").innerText = "Record Expense or Capital Asset";
       document.getElementById("saveBtn").innerText = "Save & Archive Receipt";
       document.getElementById("transactionName").value = "";
-      document.getElementById("taxId").value = "";
+      document.getElementById("orgNr").value = "";
       document.getElementById("invoiceDate").value = new Date().toISOString().slice(0, 10);
       document.getElementById("expenseCategory").value = "Software/SaaS";
       document.getElementById("grossPaid").value = "";
@@ -496,7 +489,7 @@
       document.getElementById("expenseFormTitle").innerText = "Edit Expense Record";
       document.getElementById("saveBtn").innerText = "Update Expense";
       document.getElementById("transactionName").value = item.transactionName || "";
-      document.getElementById("taxId").value = item.taxId || "";
+      document.getElementById("orgNr").value = item.orgNr || item.taxId || "";
       document.getElementById("invoiceDate").value = item.invoiceDate || new Date().toISOString().slice(0, 10);
       document.getElementById("expenseCategory").value = item.expenseCategory || "Office & Admin";
       document.getElementById("grossPaid").value = Number(item.grossPaid || 0).toFixed(2);
@@ -633,7 +626,7 @@
       const statusEl = document.getElementById("ocrStatus");
       statusEl.style.display = "block";
       statusEl.className = "ocr-banner ocr-loading";
-      statusEl.innerText = "✨ Extracting merchant, tax ID, date, FX conversion, and Swedish MOMS rate...";
+      statusEl.innerText = "✨ Extracting merchant, Org.nr, date, FX conversion, and Swedish MOMS rate...";
       notifyParentHeight();
       try {
         const res = await authedWorkerCFetch("/api/ocr", {
@@ -653,8 +646,9 @@
           }
           document.getElementById("transactionName").value = labelName;
         }
-        if (info.taxId) {
-          document.getElementById("taxId").value = String(info.taxId).trim();
+        const extractedOrg = info.orgNr || info.taxId || "";
+        if (extractedOrg) {
+          document.getElementById("orgNr").value = String(extractedOrg).trim();
         }
         if (info.invoiceDate) {
           document.getElementById("invoiceDate").value = info.invoiceDate;
@@ -695,9 +689,9 @@
           ? ` | Converted ${Number(info.originalAmount).toFixed(2)} ${info.currency} → €${Number(info.grossPaid).toFixed(2)}${fxRate}`
           : ` | €${Number(info.grossPaid || 0).toFixed(2)}`;
         const dateNote = info.invoiceDate ? ` | ${info.invoiceDate}` : "";
-        const taxNote = info.taxId ? ` | Tax ID: ${info.taxId}` : "";
+        const orgNote = extractedOrg ? ` | Org.nr: ${extractedOrg}` : "";
         statusEl.className = "ocr-banner ocr-success";
-        statusEl.innerText = `✅ Extracted: ${info.transactionName || "Merchant"}${taxNote}${fxNote}${dateNote} | MOMS ${Math.round((info.inputVatRate || 0) * 100)}%. Review before saving.`;
+        statusEl.innerText = `✅ Extracted: ${info.transactionName || "Merchant"}${orgNote}${fxNote}${dateNote} | MOMS ${Math.round((info.inputVatRate || 0) * 100)}%. Review before saving.`;
       } catch (err) {
         statusEl.className = "ocr-banner ocr-error";
         statusEl.innerText = `⚠️ AI extraction incomplete (${err.message}). Please enter details manually.`;
@@ -800,6 +794,7 @@
 
       tbody.innerHTML = list.map(item => {
         const norm = normalizeDeductibleDisplay(item);
+        const orgVal = item.orgNr || item.taxId || "";
         const fxSub = (item.originalAmount && item.originalCurrency && item.grossPaid > 0)
           ? `<div class="fx-sub">Orig: ${Number(item.originalAmount).toFixed(2)} ${escapeHtml(item.originalCurrency)} (@ ${(Number(item.grossPaid) / Number(item.originalAmount)).toFixed(4)})</div>`
           : "";
@@ -813,7 +808,7 @@
             <strong>${escapeHtml(item.transactionName)}</strong>
             ${fxSub}
           </td>
-          <td style="white-space:nowrap; font-size:12px; color:var(--muted);">${escapeHtml(item.taxId || "-")}</td>
+          <td style="white-space:nowrap; font-size:12px; color:var(--muted);">${escapeHtml(orgVal || "-")}</td>
           <td style="white-space:nowrap;">${escapeHtml(item.invoiceDate || "-")}</td>
           <td><button class="btn btn-sm" onclick="viewReceipt('${escapeHtml(item.id)}')">📄 View</button></td>
           <td>
@@ -844,12 +839,13 @@
         alert("No expense records available to export for the selected ledger.");
         return;
       }
-      const headers = ["Merchant / Transaction", "Tax ID", "Invoice Date", "Category", "Asset Type", "Gross EUR", "VAT %", "Net EUR", "Deductibility", "Reclaimable VAT EUR", "Deductible Amount EUR", "Tax Ledger"];
+      const headers = ["Merchant / Transaction", "Org.nr", "Invoice Date", "Category", "Asset Type", "Gross EUR", "VAT %", "Net EUR", "Deductibility", "Reclaimable VAT EUR", "Deductible Amount EUR", "Tax Ledger"];
       const rows = list.map(item => {
         const norm = normalizeDeductibleDisplay(item);
+        const orgVal = item.orgNr || item.taxId || "";
         return [
           `"${String(item.transactionName || "").replace(/"/g, '""')}"`,
-          `"${String(item.taxId || "").replace(/"/g, '""')}"`,
+          `"${String(orgVal).replace(/"/g, '""')}"`,
           item.invoiceDate || "",
           `"${String(item.expenseCategory || "").replace(/"/g, '""')}"`,
           `"${String(item.assetType || "").replace(/"/g, '""')}"`,
@@ -893,7 +889,7 @@
           id: editId || undefined,
           uid: CURRENT_UID,
           transactionName,
-          taxId: document.getElementById("taxId").value.trim(),
+          orgNr: document.getElementById("orgNr").value.trim(),
           invoiceDate: document.getElementById("invoiceDate").value || "",
           expenseCategory: document.getElementById("expenseCategory").value,
           grossPaid,
@@ -918,7 +914,7 @@
           saveCustomRatio(savedId, deductRatio);
         }
         document.getElementById("transactionName").value = "";
-        document.getElementById("taxId").value = "";
+        document.getElementById("orgNr").value = "";
         document.getElementById("grossPaid").value = "";
         clearReceipt();
         recalcPreview();
