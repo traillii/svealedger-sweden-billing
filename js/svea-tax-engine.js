@@ -482,11 +482,13 @@ function resolveDeductibilityRatio(taxDeductibility, customRatioPct) {
       });
     });
   }
-  const api = {
+const api = {
     evaluateInvoiceTax,
     calculateTaxReserve,
     calculateExpenseTax,
+    calculateSingleExpenseTax: calculateExpenseTax,
     calculateMultiRateExpenseSummary,
+    calculateMultiRateSummary: calculateMultiRateExpenseSummary,
     buildSplitExpensePayloads,
     resolveDomesticRateByCategory,
     resolveDeductibilityRatio,
