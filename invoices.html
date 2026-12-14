@@ -218,16 +218,6 @@ function escapeHtml(str){
     .replace(/'/g, "&#39;");
 }
 
-function convertAmountFromEur(amountInEur){
-  const num = Number(amountInEur || 0);
-  return activeCurrency === "SEK" ? (num * eurToSekRate) : num;
-}
-
-function formatMoney(amountInEur){
-  const val = convertAmountFromEur(amountInEur).toFixed(2);
-  return activeCurrency === "SEK" ? `${val} kr` : `€${val}`;
-}
-
 function formatDirectMoney(amountInSek){
   const num = Number(amountInSek || 0);
   if (activeCurrency === "EUR") {
@@ -266,6 +256,13 @@ function notifyParentHeight(){
   }
 }
 
+function buildClientTaxPayload(clientObj) {
+  const countryRegion = clientObj?.countryRegion || clientObj?.clientCountry || clientObj?.country || "Sweden";
+  const vatNo = clientObj?.vatNo || clientObj?.vatNumber || clientObj?.vat || "";
+  const customerType = clientObj?.customerType || clientObj?.clientType || (vatNo ? "B2B" : "B2C");
+  return { countryRegion, customerType, vatNo };
+}
+
 function evaluateCurrentTax(overrideRate = null){
   const clientId = invClientSel ? invClientSel.value : "";
   const clientObj = clientListCache.find(c => c.id === clientId) || null;
@@ -276,7 +273,7 @@ function evaluateCurrentTax(overrideRate = null){
     return null;
   }
 
-  const evalResult = window.SveaTaxEngine.evaluateInvoiceTax(clientObj, {
+  const evalResult = window.SveaTaxEngine.evaluateInvoiceTax(buildClientTaxPayload(clientObj), {
     netAmount: netVal,
     invoiceDate: dueDateVal,
     manualOverrideRate: overrideRate
@@ -312,7 +309,6 @@ function updateLiveInvoicePreview(){
   document.getElementById("invGrossPreview").value = netVal > 0 ? formatDirectMoney(grossVal) : "-";
 }
 
-// 生成瑞典网银常用带模10校验位 OCR 参考号
 function generateSwedishOcr(invoiceNo){
   const digits = (String(invoiceNo).replace(/\D/g, "") || String(Date.now()).slice(-6));
   const lengthDigit = (digits.length + 2) % 10;
@@ -572,7 +568,15 @@ async function quickUpdateInvoiceStatus(inv, nextStatus){
       clientPageId: inv.clientPageId,
       projectPageId: inv.projectPageId,
       dueDate: inv.dueDate,
-      paymentStatus: nextStatus
+      paymentStatus: nextStatus,
+      netAmount: Number(inv.netAmount || 0),
+      vatRate: Number(inv.vatRate || 0),
+      grossTotal: Number(inv.grossTotal || 0),
+      taxRuleCode: inv.taxRuleCode || "",
+      taxInvoiceNote: inv.taxInvoiceNote || "",
+      clientCountrySnapshot: inv.clientCountrySnapshot || inv.clientCountry || "",
+      clientTypeSnapshot: inv.clientTypeSnapshot || inv.clientType || "",
+      clientVatSnapshot: inv.clientVatSnapshot || inv.clientVatNo || ""
     });
     if(ret.success){
       await loadInvoiceList();
@@ -584,26 +588,58 @@ async function quickUpdateInvoiceStatus(inv, nextStatus){
   }
 }
 
+function buildStatutoryNoticeBlock(inv, matchedClient, taxEval) {
+  const ruleCode = inv.taxRuleCode || (taxEval && taxEval.ruleCode) || "";
+  const buyerVat = inv.clientVatSnapshot || inv.clientVatNo || (matchedClient && matchedClient.vatNo) || "";
+  const sellerVat = (getBillingProfile() && getBillingProfile().vatNumber) || "";
+  const customNote = inv.taxInvoiceNote || (taxEval && taxEval.invoiceNote) || "";
+
+  let title = "Statutory Tax & Compliance Notice";
+  let bodyText = customNote || "Swedish domestic supply subject to applicable MOMS rules.";
+
+  if (ruleCode === "EU_B2B_REVERSE_CHARGE") {
+    title = "EU B2B Reverse Charge Notice (0% MOMS)";
+    const vatPair = [
+      sellerVat ? `Seller VAT: ${sellerVat}` : "",
+      buyerVat ? `Buyer VAT: ${buyerVat}` : ""
+    ].filter(Boolean).join(" · ");
+    bodyText = `${customNote || "Reverse charge – VAT to be accounted for by the recipient (Omvänd skattskyldighet)."} ${vatPair ? "(" + vatPair + ")" : ""}`.trim();
+  } else if (ruleCode === "NON_EU_EXPORT") {
+    title = "Non-EU Export Notice (0% MOMS)";
+    bodyText = customNote || "Zero-rated export supply outside the European Union (0% Swedish MOMS).";
+  } else if (ruleCode === "EU_B2B_NO_VAT_ID") {
+    title = "Intra-EU Supply Tax Notice";
+    bodyText = customNote || "Standard Swedish MOMS applied because a valid EU VAT number was not recorded for this intra-EU client.";
+  }
+
+  return `
+    <div class="text-[11px] text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-0.5">
+      <div class="font-semibold text-slate-800">${escapeHtml(title)}</div>
+      <div>${escapeHtml(bodyText)}</div>
+    </div>
+  `;
+}
+
 function openFakturaPreview(inv){
   const seller = getBillingProfile() || {};
   const ocrRef = generateSwedishOcr(inv.invoiceId);
   const net = Number(inv.netAmount || 0);
   const gross = Number(inv.grossTotal || 0);
   const vatAmt = Math.max(0, gross - net);
-  const matchedClient = clientListCache.find(c => c.id === inv.clientPageId) || {
-    countryRegion: inv.clientCountry || "",
-    vatNo: inv.clientVatNo || ""
+  const matchedClient = clientListCache.find(c => c.id === inv.clientPageId) || {};
+  const snapshotClient = {
+    countryRegion: inv.clientCountrySnapshot || inv.clientCountry || matchedClient.countryRegion || "",
+    customerType: inv.clientTypeSnapshot || inv.clientType || matchedClient.customerType || "",
+    vatNo: inv.clientVatSnapshot || inv.clientVatNo || matchedClient.vatNo || ""
   };
-  const taxEval = (window.SveaTaxEngine && typeof window.SveaTaxEngine.evaluateInvoiceTax === "function")
-    ? window.SveaTaxEngine.evaluateInvoiceTax(matchedClient, {
+  const taxEval = (!inv.taxRuleCode && window.SveaTaxEngine && typeof window.SveaTaxEngine.evaluateInvoiceTax === "function")
+    ? window.SveaTaxEngine.evaluateInvoiceTax(snapshotClient, {
         netAmount: net,
         invoiceDate: inv.dueDate || ""
       })
     : null;
-  const isReverseCharge = taxEval ? Boolean(taxEval.isReverseCharge) : Number(inv.vatRate || 0) === 0;
-  const complianceNote = (taxEval && taxEval.invoiceNote)
-    ? taxEval.invoiceNote
-    : "Reverse charge / Omvänd skattskyldighet applies for cross-border B2B services.";
+
+  const statutoryBlock = buildStatutoryNoticeBlock(inv, snapshotClient, taxEval);
 
   document.getElementById("printableFaktura").innerHTML = `
     <div class="flex justify-between items-start border-b border-slate-200 pb-5">
@@ -623,8 +659,8 @@ function openFakturaPreview(inv){
       <div>
         <div class="text-slate-400 font-medium mb-1">Billed To</div>
         <div class="font-bold text-slate-900 text-sm">${escapeHtml(inv.clientName || "-")}</div>
-        ${inv.clientCountry ? `<div class="text-slate-500 mt-0.5">${escapeHtml(inv.clientCountry)}</div>` : ""}
-        ${(matchedClient && matchedClient.vatNo) ? `<div class="text-slate-500 mt-0.5 font-mono">VAT: ${escapeHtml(matchedClient.vatNo)}</div>` : ""}
+        ${snapshotClient.countryRegion ? `<div class="text-slate-500 mt-0.5">${escapeHtml(snapshotClient.countryRegion)}${snapshotClient.customerType ? ` · ${escapeHtml(snapshotClient.customerType)}` : ""}</div>` : ""}
+        ${snapshotClient.vatNo ? `<div class="text-slate-500 mt-0.5 font-mono">VAT: ${escapeHtml(snapshotClient.vatNo)}</div>` : ""}
       </div>
       <div>
         <div class="text-slate-400 font-medium mb-1">Engagement / Line Item</div>
@@ -661,7 +697,7 @@ function openFakturaPreview(inv){
       </div>
     </div>
 
-    ${isReverseCharge ? `<div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded border border-slate-200">${escapeHtml(complianceNote)}</div>` : ""}
+    ${statutoryBlock}
 
     <div class="border-t border-slate-200 pt-4 grid grid-cols-2 gap-4 text-[11px] text-slate-600">
       <div class="space-y-1">
@@ -768,6 +804,8 @@ async function saveInvoice(){
   btnSaveInv.disabled = true;
   btnSaveInv.innerText = "Saving...";
 
+  const selectedClientObj = clientListCache.find(c => c.id === clientId) || null;
+  const clientSnapshot = buildClientTaxPayload(selectedClientObj);
   const evalResult = evaluateCurrentTax();
   const payload = {
     uid,
@@ -782,7 +820,10 @@ async function saveInvoice(){
     vatAmount: evalResult ? evalResult.vatAmount : 0,
     grossTotal: evalResult ? evalResult.grossTotal : Number(currentModalNetEur || 0),
     taxRuleCode: evalResult ? evalResult.ruleCode : "",
-    taxInvoiceNote: evalResult ? evalResult.invoiceNote : ""
+    taxInvoiceNote: evalResult ? evalResult.invoiceNote : "",
+    clientCountrySnapshot: clientSnapshot.countryRegion,
+    clientTypeSnapshot: clientSnapshot.customerType,
+    clientVatSnapshot: clientSnapshot.vatNo
   };
   const actionName = editPageId ? "editInvoice" : "addInvoice";
   try{
