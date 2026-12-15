@@ -336,6 +336,67 @@
       totalTaxReserve
     };
   }
+
+  function resolveDeductibilityRatio(taxDeductibility, customRatioPct) {
+    const status = String(taxDeductibility || "Fully Deductible").trim().toLowerCase();
+    if (status === "non-deductible") return 0;
+    if (status === "partially deductible") {
+      const pct = Number(customRatioPct);
+      const validPct = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 50;
+      return validPct / 100;
+    }
+    return 1;
+  }
+
+  function normalizeInputVatRateDecimal(inputVatRate) {
+    const num = Number(inputVatRate);
+    if (!Number.isFinite(num) || num < 0) return 0.25;
+    return num > 1 ? num / 100 : num;
+  }
+
+  function summarizeExtractedTaxLines(params) {
+    const p = params || {};
+    const grossPaid = Math.max(0, Number(p.grossPaid || 0));
+    const lines = Array.isArray(p.lines) ? p.lines : [];
+    const fallbackDeductibility = p.taxDeductibility || "Fully Deductible";
+    const fallbackRatioPct = p.deductRatioPct !== undefined ? p.deductRatioPct : 100;
+
+    let sumExtractedVat = 0;
+    let sumReclaimableVat = 0;
+
+    const normalizedLines = lines.map(function (line, idx) {
+      const rate = normalizeInputVatRateDecimal(line && line.rate);
+      const vatAmount = Math.max(0, Number(line && line.vatAmount) || 0);
+      const status = (line && line.taxDeductibility) || fallbackDeductibility;
+      const ratioPct = line && line.deductRatioPct !== undefined ? line.deductRatioPct : fallbackRatioPct;
+      const ratio = resolveDeductibilityRatio(status, ratioPct);
+      const reclaimableVat = round2(vatAmount * ratio);
+
+      sumExtractedVat = round2(sumExtractedVat + vatAmount);
+      sumReclaimableVat = round2(sumReclaimableVat + reclaimableVat);
+
+      return {
+        index: idx,
+        label: (line && line.label) || (Math.round(rate * 100) + "% VAT"),
+        rate: rate,
+        vatAmount: round2(vatAmount),
+        taxDeductibility: status,
+        deductRatioPct: Number(ratioPct) || 0,
+        reclaimableInputVat: reclaimableVat
+      };
+    });
+
+    const fallbackRatio = resolveDeductibilityRatio(fallbackDeductibility, fallbackRatioPct);
+    const eligibleDeductibleAmount = round2(grossPaid * fallbackRatio);
+
+    return {
+      lines: normalizedLines,
+      grossPaid: round2(grossPaid),
+      extractedVatTotal: sumExtractedVat,
+      reclaimableInputVat: sumReclaimableVat,
+      eligibleDeductibleAmount: eligibleDeductibleAmount
+    };
+  }
     /**
    * Calculate tax breakdown for a single expense from gross amount (incl. VAT).多汇率测算
    */
@@ -486,6 +547,7 @@ const api = {
     evaluateInvoiceTax,
     calculateTaxReserve,
     calculateExpenseTax,
+    summarizeExtractedTaxLines,
     calculateSingleExpenseTax: calculateExpenseTax,
     calculateMultiRateExpenseSummary,
     calculateMultiRateSummary: calculateMultiRateExpenseSummary,
