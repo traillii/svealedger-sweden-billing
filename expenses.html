@@ -663,7 +663,20 @@
       const status = document.getElementById("taxDeductibility").value;
       const customRatioPct = parseFloat(document.getElementById("deductRatio").value) || 0;
 
-      if (isMultiVatMode) {
+        if (isMultiVatMode) {
+        const rawLines = Array.isArray(lastOcrMeta?.taxLines) ? lastOcrMeta.taxLines : [];
+        const grossVal = parseFloat(document.getElementById("grossPaid").value) || 0;
+        const summary = TaxEngine.summarizeExtractedTaxLines({
+          grossPaid: grossVal,
+          lines: rawLines,
+          taxDeductibility: status,
+          deductRatioPct: customRatioPct,
+        });
+        document.getElementById("prevNet").innerText = formatExpenseMoney(grossVal);
+        document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
+        document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
+        return;
+      }
         const summary = TaxEngine.calculateMultiRateSummary(collectSplitRows(), status, customRatioPct);
         document.getElementById("prevNet").innerText = formatExpenseMoney(summary.netExpense);
         document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
@@ -749,6 +762,23 @@
     }
 
     async function runAutoOCR(base64Str) {
+      const lines = Array.isArray(info.taxLines)
+          ? info.taxLines
+          : (Array.isArray(info.taxBreakdown) ? info.taxBreakdown : []);
+
+        if (lines.length >= 2) {
+          const mappedRows = lines.map((l) => ({
+            rate: l.rate,
+            grossPaid: "",
+            label: l.label
+              ? `${l.label} (Moms: ${Number(l.vatAmount || 0).toFixed(2)})`
+              : `Moms: ${Number(l.vatAmount || 0).toFixed(2)}`,
+          }));
+          toggleMultiVatPanel(true, mappedRows);
+        } else {
+          toggleMultiVatPanel(false);
+        }
+      
       const statusEl = document.getElementById("ocrStatus");
       statusEl.style.display = "block";
       statusEl.className = "ocr-banner ocr-loading";
