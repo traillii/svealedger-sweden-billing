@@ -676,13 +676,13 @@
         document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
         document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
         return;
-      }
+      
         const summary = TaxEngine.calculateMultiRateSummary(collectSplitRows(), status, customRatioPct);
         document.getElementById("prevNet").innerText = formatExpenseMoney(summary.netExpense);
         document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
         document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
         return;
-      }
+      
 
       const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
       const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
