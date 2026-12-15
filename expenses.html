@@ -659,11 +659,11 @@
       recalcPreview();
     }
 
-    function recalcPreview() {
+      function recalcPreview() {
       const status = document.getElementById("taxDeductibility").value;
       const customRatioPct = parseFloat(document.getElementById("deductRatio").value) || 0;
 
-        if (isMultiVatMode) {
+      if (isMultiVatMode) {
         const rawLines = Array.isArray(lastOcrMeta?.taxLines) ? lastOcrMeta.taxLines : [];
         const grossVal = parseFloat(document.getElementById("grossPaid").value) || 0;
         const summary = TaxEngine.summarizeExtractedTaxLines({
@@ -677,6 +677,19 @@
         document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
         return;
       }
+
+      const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
+      const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
+      const calc = TaxEngine.calculateSingleExpenseTax({
+        grossPaid: gross,
+        inputVatRate: vatRate,
+        taxDeductibility: status,
+        deductRatioPct: customRatioPct,
+      });
+      document.getElementById("prevNet").innerText = formatExpenseMoney(calc.netExpense);
+      document.getElementById("prevVat").innerText = formatExpenseMoney(calc.reclaimableInputVat);
+      document.getElementById("prevDeduct").innerText = formatExpenseMoney(calc.eligibleDeductibleAmount);
+    }
 
       const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
       const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
@@ -769,23 +782,6 @@
     }
 
     async function runAutoOCR(base64Str) {
-      const lines = Array.isArray(info.taxLines)
-          ? info.taxLines
-          : (Array.isArray(info.taxBreakdown) ? info.taxBreakdown : []);
-
-        if (lines.length >= 2) {
-          const mappedRows = lines.map((l) => ({
-            rate: l.rate,
-            grossPaid: "",
-            label: l.label
-              ? `${l.label} (Moms: ${Number(l.vatAmount || 0).toFixed(2)})`
-              : `Moms: ${Number(l.vatAmount || 0).toFixed(2)}`,
-          }));
-          toggleMultiVatPanel(true, mappedRows);
-        } else {
-          toggleMultiVatPanel(false);
-        }
-      
       const statusEl = document.getElementById("ocrStatus");
       statusEl.style.display = "block";
       statusEl.className = "ocr-banner ocr-loading";
@@ -845,9 +841,19 @@
           document.getElementById("assetType").value = info.assetType === "Capital Asset" ? "Capital Asset" : "Current Expense";
         }
 
-        const breakdown = Array.isArray(info.taxBreakdown) ? info.taxBreakdown : [];
-        if (breakdown.length >= 2) {
-          toggleMultiVatPanel(true, breakdown);
+        const lines = Array.isArray(info.taxLines)
+          ? info.taxLines
+          : (Array.isArray(info.taxBreakdown) ? info.taxBreakdown : []);
+
+        if (lines.length >= 2) {
+          const mappedRows = lines.map((l) => ({
+            rate: l.rate,
+            grossPaid: "",
+            label: l.label
+              ? `${l.label} (Moms: ${Number(l.vatAmount || 0).toFixed(2)})`
+              : `Moms: ${Number(l.vatAmount || 0).toFixed(2)}`,
+          }));
+          toggleMultiVatPanel(true, mappedRows);
         } else {
           toggleMultiVatPanel(false);
         }
@@ -861,7 +867,7 @@
           : ` | €${Number(info.grossPaid || 0).toFixed(2)}`;
         const dateNote = info.invoiceDate ? ` | ${info.invoiceDate}` : "";
         const orgNote = extractedOrg ? ` | Org.nr: ${extractedOrg}` : "";
-        const splitNote = breakdown.length >= 2 ? ` | Multi-VAT (${breakdown.length} rates detected)` : ` | MOMS ${Math.round((info.inputVatRate || 0) * 100)}%`;
+        const splitNote = lines.length >= 2 ? ` | Multi-VAT (${lines.length} rates detected)` : ` | MOMS ${Math.round((info.inputVatRate || 0) * 100)}%`;
         statusEl.className = "ocr-banner ocr-success";
         statusEl.innerText = `✅ Extracted: ${info.transactionName || "Merchant"}${orgNote}${fxNote}${dateNote}${splitNote}. Review before saving.`;
       } catch (err) {
