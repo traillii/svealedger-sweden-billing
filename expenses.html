@@ -659,7 +659,7 @@
       recalcPreview();
     }
 
-      function recalcPreview() {
+    function recalcPreview() {
       const status = document.getElementById("taxDeductibility").value;
       const customRatioPct = parseFloat(document.getElementById("deductRatio").value) || 0;
 
@@ -677,32 +677,6 @@
         document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
         return;
       }
-
-      const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
-      const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
-      const calc = TaxEngine.calculateSingleExpenseTax({
-        grossPaid: gross,
-        inputVatRate: vatRate,
-        taxDeductibility: status,
-        deductRatioPct: customRatioPct,
-      });
-      document.getElementById("prevNet").innerText = formatExpenseMoney(calc.netExpense);
-      document.getElementById("prevVat").innerText = formatExpenseMoney(calc.reclaimableInputVat);
-      document.getElementById("prevDeduct").innerText = formatExpenseMoney(calc.eligibleDeductibleAmount);
-    }
-
-      const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
-      const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
-      const calc = TaxEngine.calculateSingleExpenseTax({
-        grossPaid: gross,
-        inputVatRate: vatRate,
-        taxDeductibility: status,
-        deductRatioPct: customRatioPct,
-      });
-      document.getElementById("prevNet").innerText = formatExpenseMoney(calc.netExpense);
-      document.getElementById("prevVat").innerText = formatExpenseMoney(calc.reclaimableInputVat);
-      document.getElementById("prevDeduct").innerText = formatExpenseMoney(calc.eligibleDeductibleAmount);
-    
 
       const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
       const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
@@ -1034,7 +1008,8 @@
           item.taxLedger || "2026"
         ].join(",");
       });
-      const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const csvContent = "﻿" + [headers.join(","), ...rows].join("
+");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
