@@ -676,13 +676,20 @@
         document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
         document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
         return;
-      
-        const summary = TaxEngine.calculateMultiRateSummary(collectSplitRows(), status, customRatioPct);
-        document.getElementById("prevNet").innerText = formatExpenseMoney(summary.netExpense);
-        document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
-        document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
-        return;
-      
+      }
+
+      const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
+      const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
+      const calc = TaxEngine.calculateSingleExpenseTax({
+        grossPaid: gross,
+        inputVatRate: vatRate,
+        taxDeductibility: status,
+        deductRatioPct: customRatioPct,
+      });
+      document.getElementById("prevNet").innerText = formatExpenseMoney(calc.netExpense);
+      document.getElementById("prevVat").innerText = formatExpenseMoney(calc.reclaimableInputVat);
+      document.getElementById("prevDeduct").innerText = formatExpenseMoney(calc.eligibleDeductibleAmount);
+    }
 
       const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
       const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
