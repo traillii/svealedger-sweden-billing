@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Create Free Account | SveaLedger — Swedish Freelancer Invoicing & VAT Tools</title>
-    <meta name="description" content="Create your free SveaLedger public beta account. Manage SEK & EUR client invoices, 25% MOMS, EU reverse charge, and AI receipt OCR for freelancers and small businesses in Sweden.">
+    <title>Create Free Account | SveaLedger — For One-Person Companies in Sweden</title>
+    <meta name="description" content="Create your free SveaLedger account. Invoice foreign clients correctly, track VAT and Stripe income in SEK, and set aside the right tax. Free during public beta; founding price 149 kr/month.">
     <meta name="keywords" content="SveaLedger register, create free account, Swedish freelancer invoicing, Enskild firma bookkeeping, SEK EUR billing, MOMS receipt OCR">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://saa-signup.pages.dev/register.html">
@@ -14,13 +14,13 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="SveaLedger">
     <meta property="og:title" content="Create Free Account | SveaLedger (Public Beta)">
-    <meta property="og:description" content="Start using SveaLedger for free during public beta—built for Swedish freelancers, Enskild firma owners, and small ABs.">
+    <meta property="og:description" content="Free during public beta. Built for one-person companies in Sweden that bill clients abroad.">
     <meta property="og:url" content="https://saa-signup.pages.dev/register.html">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Create Free Account | SveaLedger">
-    <meta name="twitter:description" content="Free during public beta for freelancers and micro-businesses in Sweden. No credit card required.">
+    <meta name="twitter:description" content="Free during public beta for one-person companies in Sweden with clients abroad. No credit card required.">
 
     <!-- Structured Data (WebPage + RegisterAction) -->
     <script type="application/ld+json">
@@ -29,7 +29,7 @@
       "@type": "WebPage",
       "name": "Create Your Free SveaLedger Account",
       "url": "https://saa-signup.pages.dev/register.html",
-      "description": "Register for a free SveaLedger public beta workspace for Swedish freelancers, Enskild firma owners, and small ABs.",
+      "description": "Register for a free SveaLedger public beta account for one-person companies in Sweden that bill clients abroad.",
       "isPartOf": {
         "@type": "WebSite",
         "name": "SveaLedger",
@@ -429,23 +429,23 @@
                 </div>
 
                 <div class="brand-hero">
-                    <span class="trial-pill">Free Public Beta · Sweden</span>
-                    <h2>Client invoicing &amp; AI VAT receipts in one clear workspace</h2>
-                    <p>Built for freelancers, Enskild firma owners, and small ABs in Sweden to manage SEK &amp; EUR clients, 25% MOMS, and automated payment reminders.</p>
+                    <span class="trial-pill">Free Public Beta · Founding price 149 kr/month</span>
+                    <h2>Invoice foreign clients correctly. Know what you can safely spend.</h2>
+                    <p>Built for English-working consultants, developers and indie builders in Sweden — enskild firma or one-person AB — who bill clients abroad in EUR, USD or through Stripe.</p>
                 </div>
             </div>
 
             <ul class="highlights">
-                <li><span class="dot"></span><span>Free access during public beta—no credit card required</span></li>
-                <li><span class="dot"></span><span>SEK &amp; EUR invoicing with 25% MOMS and EU Reverse Charge</span></li>
-                <li><span class="dot"></span><span>AI receipt OCR and bilingual EN/SV dunning reminders</span></li>
+                <li><span class="dot"></span><span>Free during public beta — no credit card required</span></li>
+                <li><span class="dot"></span><span>Foreign-client invoicing with the right VAT treatment, in SEK, EUR and USD</span></li>
+                <li><span class="dot"></span><span>Tax reserve tracking, AI receipt OCR and automatic payment reminders</span></li>
             </ul>
         </aside>
 
         <main class="form-panel">
             <div class="form-header">
                 <h1 class="logo">Create Your Free Account</h1>
-                <div class="subtitle">Start using SveaLedger for free during public beta</div>
+                <div class="subtitle">Free during public beta · Founding members lock in 149 kr/month for 12 months</div>
             </div>
 
             <form id="registerForm">
@@ -453,7 +453,7 @@
                     <div class="label-row">
                         <label for="email">Email Address</label>
                     </div>
-                    <input type="email" id="email" name="email" autocomplete="email" placeholder="name@example.se" required>
+                    <input type="email" id="email" name="email" autocomplete="email" placeholder="name@company.se" required>
                 </div>
                 <div class="form-group">
                     <div class="label-row">
@@ -476,6 +476,12 @@
                         </button>
                     </div>
                 </div>
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="confirmPassword">Confirm Password</label>
+                    </div>
+                    <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="8" placeholder="Repeat your password" required>
+                </div>
                 <button type="submit" id="submitBtn">Create Free Account</button>
             </form>
 
@@ -485,7 +491,7 @@
                 Already have an account?<a href="login.html">Sign in</a>
             </div>
             <div class="legal-links">
-                By creating an account, you agree to our <a href="privacy.html">Privacy Policy</a>.
+                By creating an account, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.
             </div>
         </main>
     </div>
@@ -497,12 +503,25 @@
             e.preventDefault();
             const Email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
             const msgEl = document.getElementById('message');
             const btn = document.getElementById('submitBtn');
 
             if (!emailPattern.test(Email)) {
                 msgEl.style.color = '#C5221F';
                 msgEl.textContent = 'Please enter a valid email address.';
+                return;
+            }
+
+            if (password.length < 8) {
+                msgEl.style.color = '#C5221F';
+                msgEl.textContent = 'Your password needs at least 8 characters.';
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                msgEl.style.color = '#C5221F';
+                msgEl.textContent = 'The two passwords do not match. Please check and try again.';
                 return;
             }
 
@@ -522,7 +541,7 @@
                 try {
                     data = JSON.parse(text);
                 } catch {
-                    throw new Error(`Unexpected server response (HTTP ${response.status}). Please verify functions/api/register.js is deployed.`);
+                    throw new Error('Something went wrong on our side. Please try again in a moment.');
                 }
 
                 if (response.ok) {
