@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service | SveaLedger</title>
+  <meta name="description" content="Terms of Service for SveaLedger: public beta terms, founding pricing, your responsibilities, and service limits." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://saa-signup.pages.dev/terms.html" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SveaLedger" />
+  <meta property="og:title" content="Terms of Service | SveaLedger" />
+  <meta property="og:description" content="Public beta terms, founding pricing and service limits for SveaLedger." />
+  <meta property="og:url" content="https://saa-signup.pages.dev/terms.html" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gBlue: '#1A73E8',
+            gBlueHover: '#1557B0',
+            gBlueTint: '#E8F0FE',
+            gText: '#202124',
+            gSubtext: '#5F6368',
+            gBorder: '#DADCE0',
+            gSurface: '#F8F9FA',
+            gGreen: '#1E8E3E',
+            gGreenTint: '#E6F4EA',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            body: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          boxShadow: {
+            'g-elevated': '0 4px 16px rgba(60,64,67,0.10), 0 1px 4px rgba(60,64,67,0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #202124;
+      background-color: #F8F9FA;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <header class="bg-white border-b border-gBorder sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gBlueTint flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <path d="M5 19V5L13 14.5V5" stroke="#1A73E8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13 14.5L19 19V5" stroke="#1E8E3E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="19" cy="5" r="2" fill="#F9AB00"/>
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="font-display text-[19px] font-semibold text-gText tracking-tight">SveaLedger</span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2.5">
+        <a href="smtp-guide.html" class="px-3.5 py-2 text-xs sm:text-sm font-medium text-gSubtext hover:text-gText rounded-full transition-colors">
+          SMTP Guide
+        </a>
+        <a href="login.html" class="px-4 py-2 text-xs sm:text-sm font-medium text-gBlue hover:bg-gBlueTint/60 rounded-full transition-colors">
+          Sign in
+        </a>
+        <a href="register.html" class="px-4 py-2 text-xs sm:text-sm font-medium bg-gBlue text-white hover:bg-gBlueHover rounded-full transition-colors">
+          Get started free
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 py-12 px-6">
+    <div class="max-w-4xl mx-auto">
+      <div class="bg-white rounded-3xl border border-gBorder shadow-g-elevated p-8 sm:p-12">
+        <div class="pb-7 border-b border-gBorder">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gBlueTint text-gBlue text-xs font-medium mb-4">
+            <span>Legal</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl font-semibold text-gText tracking-tight">
+            Terms of Service
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-base text-gSubtext">
+            The terms that apply while SveaLedger is in public beta, including founding pricing.
+          </p>
+        </div>
+
+        <!--
+          TODO before publishing (Ma to confirm):
+          1. Contact email and operator identity in section 1.
+          2. Have these terms reviewed before taking payments; this draft is not legal advice.
+        -->
+        <div class="mt-8 space-y-5 text-[15px] leading-relaxed text-gSubtext">
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">1. The service</h2>
+            <p>SveaLedger is a workspace for one-person companies in Sweden to manage clients, invoices, receipts, VAT tracking and tax reserves. It is currently offered as a public beta, which means features may change, be added or be removed while we develop the service. Questions about these terms: <span class="font-medium text-gText">[contact email to be added]</span>.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">2. Your account</h2>
+            <p>You are responsible for keeping your login credentials safe and for the accuracy of the business data you enter, including client details, VAT numbers and amounts. Tell us promptly if you believe your account has been accessed without permission.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">3. Not accounting or tax advice</h2>
+            <p>SveaLedger helps you organise invoices, VAT amounts and tax reserves, but it does not replace formal bookkeeping, an accountant, or advice from Skatteverket. You remain responsible for your bookkeeping, VAT declarations, tax filings and for checking that invoices you send meet legal requirements.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">4. Pricing and founding plan</h2>
+            <p>SveaLedger is free during the public beta and no credit card is required. Paid plans are planned from around 199 kr/month. Founding members who prepay lock in 149 kr/month for their first 12 months of paid service; founding prepayments are refundable in full at any time before paid plans launch. We will give advance notice before any charge begins, and no charge will be made without your explicit approval.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">5. Acceptable use</h2>
+            <p>Use SveaLedger only for your own lawful business. Do not attempt to access other users&rsquo; data, disrupt the service, send spam through reminder features, or use the service to create misleading invoices or records.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">6. Your data</h2>
+            <p>Your business data belongs to you. How we store and process it is described in our <a href="privacy.html" class="text-gBlue hover:underline">Privacy Policy</a>. You may request deletion of your account at any time; export anything you need for your own bookkeeping records first.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">7. Availability and liability</h2>
+            <p>During the public beta the service is provided as-is, without guarantees of uninterrupted availability. To the extent permitted by law, we are not liable for indirect losses, lost profits, or tax and filing consequences arising from data you entered or decisions you made using the service.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">8. Changes and ending the service</h2>
+            <p>We may update these terms as the service develops; material changes will be announced in the service or by email before they take effect. If we ever discontinue SveaLedger, we will give reasonable notice and a window to export your data, and refund any founding prepayments for service not yet provided.</p>
+          </div>
+        </div>
+
+        <div class="mt-9 pt-6 border-t border-gBorder flex flex-wrap items-center justify-between gap-4 text-sm">
+          <a href="index.html" class="inline-flex items-center gap-1.5 font-medium text-gBlue hover:underline">
+            <span>← Back to home</span>
+          </a>
+          <span class="text-xs text-gSubtext">Last updated: December 2026</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-gBorder py-6 px-6 text-xs text-gSubtext">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div>© 2026 SveaLedger. All rights reserved.</div>
+      <div class="flex items-center gap-5">
+        <a href="index.html" class="hover:text-gText">Home</a>
+        <a href="smtp-guide.html" class="hover:text-gText">SMTP Guide</a>
+        <a href="privacy.html" class="hover:text-gText">Privacy</a>
+        <a href="register.html" class="hover:text-gText">Register</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
