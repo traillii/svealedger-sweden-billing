@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SveaLedger Workspace</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { gBlue:'#1A73E8', gBlueHover:'#1557B0', gBlueTint:'#E8F0FE', gText:'#202124',
+            gSubtext:'#5F6368', gBorder:'#DADCE0', gSurface:'#F8F9FA',
+            gGreen:'#1E8E3E', gGreenTint:'#E6F4EA', gRed:'#C5221F' },
+  fontFamily: { sans:['"Plus Jakarta Sans"','Inter','sans-serif'], body:['Inter','sans-serif'] }
+}}};
+</script>
+<style>body{font-family:Inter,-apple-system,sans-serif;color:#202124;background:#F8F9FA}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #DADCE0;border-radius:10px;font-size:14px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #1A73E8;border-color:transparent}
+label{display:block;font-size:13px;font-weight:500;margin:14px 0 5px}</style>
+</head>
+<body class="antialiased">
+<header class="bg-white border-b border-gBorder sticky top-0 z-30">
+  <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <span class="font-sans text-lg font-semibold">SveaLedger</span>
+      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gGreenTint text-gGreen">Public Beta</span>
+    </div>
+    <div class="flex items-center gap-4 text-sm">
+      <span id="userEmail" class="text-gSubtext hidden sm:block"></span>
+      <a href="dashboard.html" class="text-gSubtext hover:text-gBlue font-medium">Classic dashboard</a>
+      <button id="signOutBtn" class="text-gBlue font-medium">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-6 py-8">
+  <div id="message" class="hidden mb-5 px-4 py-3 rounded-xl text-sm"></div>
+
+  <!-- Tax reserve summary -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white border border-gBorder rounded-2xl p-5">
+      <div class="text-xs text-gSubtext">Safe to spend (est.)</div>
+      <div id="sumSafe" class="font-sans text-2xl font-semibold mt-1">–</div>
+      <div class="text-xs text-gSubtext mt-1">After VAT + tax reserve</div>
+    </div>
+    <div class="bg-white border border-gBorder rounded-2xl p-5">
+      <div class="text-xs text-gSubtext">Set aside for tax</div>
+      <div id="sumReserve" class="font-sans text-2xl font-semibold mt-1 text-gBlue">–</div>
+      <div id="sumReserveDetail" class="text-xs text-gSubtext mt-1">VAT + preliminary tax</div>
+    </div>
+    <div class="bg-white border border-gBorder rounded-2xl p-5">
+      <div class="text-xs text-gSubtext">Paid income (excl. VAT)</div>
+      <div id="sumPaid" class="font-sans text-2xl font-semibold mt-1">–</div>
+      <div id="sumCounts" class="text-xs text-gSubtext mt-1"></div>
+    </div>
+    <div class="bg-white border border-gBorder rounded-2xl p-5">
+      <div class="text-xs text-gSubtext">Outstanding</div>
+      <div id="sumOutstanding" class="font-sans text-2xl font-semibold mt-1">–</div>
+      <div class="text-xs text-gSubtext mt-1">Sent, not yet paid</div>
+    </div>
+  </section>
+
+  <div class="flex items-center gap-3 mb-6">
+    <button data-tab="invoices" class="tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-gBlue text-white">Invoices</button>
+    <button data-tab="clients" class="tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-white border border-gBorder text-gSubtext">Clients</button>
+    <div class="ml-auto flex items-center gap-2 text-sm text-gSubtext">
+      <label for="reserveRate" class="!mt-0">Tax reserve %</label>
+      <input id="reserveRate" type="number" min="0" max="80" value="30" class="!w-20">
+    </div>
+  </div>
+
+  <!-- Invoices -->
+  <section id="tab-invoices" class="grid lg:grid-cols-5 gap-6 items-start">
+    <form id="invoiceForm" class="lg:col-span-2 bg-white border border-gBorder rounded-2xl p-6">
+      <h2 class="font-sans text-lg font-semibold">New invoice</h2>
+      <label for="invClient">Client</label>
+      <select id="invClient" required></select>
+      <div id="vatHint" class="text-xs text-gSubtext mt-2"></div>
+      <label for="invDescription">Description</label>
+      <input id="invDescription" placeholder="Consulting services, December">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label for="invAmount">Amount excl. VAT</label>
+        <input id="invAmount" type="number" step="0.01" min="0" required placeholder="4000"></div>
+        <div><label for="invCurrency">Currency</label>
+        <select id="invCurrency"><option>SEK</option><option>EUR</option><option>USD</option></select></div>
+      </div>
+      <div id="fxRow" class="hidden">
+        <label for="invFx">Exchange rate (SEK per 1 <span id="fxCurrency">EUR</span>)</label>
+        <input id="invFx" type="number" step="0.0001" min="0" placeholder="11.35">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label for="invIssue">Issue date</label><input id="invIssue" type="date" required></div>
+        <div><label for="invDue">Due date</label><input id="invDue" type="date"></div>
+      </div>
+      <label for="invStatus">Status</label>
+      <select id="invStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select>
+      <button class="w-full mt-5 py-3 rounded-full bg-gBlue text-white text-sm font-medium hover:bg-gBlueHover">Create invoice</button>
+      <p class="text-xs text-gSubtext mt-3">VAT treatment is resolved from the client's country, type and VAT ID. This is bookkeeping assistance, not tax advice.</p>
+    </form>
+    <div class="lg:col-span-3 bg-white border border-gBorder rounded-2xl p-6">
+      <h2 class="font-sans text-lg font-semibold mb-4">Invoices</h2>
+      <div id="invoiceList" class="space-y-3"></div>
+    </div>
+  </section>
+
+  <!-- Clients -->
+  <section id="tab-clients" class="hidden grid lg:grid-cols-5 gap-6 items-start">
+    <form id="clientForm" class="lg:col-span-2 bg-white border border-gBorder rounded-2xl p-6">
+      <h2 class="font-sans text-lg font-semibold">New client</h2>
+      <label for="cliName">Company / client name</label>
+      <input id="cliName" required placeholder="Berlin SaaS GmbH">
+      <label for="cliEmail">Email</label>
+      <input id="cliEmail" type="email" placeholder="billing@client.com">
+      <div class="grid grid-cols-3 gap-3">
+        <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required></div>
+        <div><label for="cliType">Type</label>
+          <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
+        <div><label for="cliCurrency">Currency</label>
+          <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
+      </div>
+      <label for="cliVat">VAT ID (for EU reverse charge)</label>
+      <input id="cliVat" placeholder="DE123456789">
+      <button class="w-full mt-5 py-3 rounded-full bg-gBlue text-white text-sm font-medium hover:bg-gBlueHover">Add client</button>
+    </form>
+    <div class="lg:col-span-3 bg-white border border-gBorder rounded-2xl p-6">
+      <h2 class="font-sans text-lg font-semibold mb-4">Clients</h2>
+      <div id="clientList" class="space-y-3"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const token = (localStorage.getItem('svea_session_token') || '').trim();
+const email = (localStorage.getItem('nordic_user_email') || '').trim();
+if (!token) window.location.href = 'login.html';
+document.getElementById('userEmail').textContent = email;
+
+let clients = [];
+const sek = n => new Intl.NumberFormat('sv-SE', { style:'currency', currency:'SEK' }).format(n || 0);
+const money = (n, c) => new Intl.NumberFormat('sv-SE', { style:'currency', currency:c }).format(n || 0);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function showMessage(text, ok = true) {
+  const el = document.getElementById('message');
+  el.className = 'mb-5 px-4 py-3 rounded-xl text-sm ' + (ok ? 'bg-gGreenTint text-gGreen' : 'bg-red-50 text-gRed');
+  el.textContent = text;
+  setTimeout(() => el.classList.add('hidden'), 6000);
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...(options.headers || {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { signOut(); throw new Error('Please sign in again.'); }
+  if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+function signOut() {
+  ['nordic_uid','nordic_user_email','svea_session_token'].forEach(k => localStorage.removeItem(k));
+  window.location.href = 'login.html';
+}
+document.getElementById('signOutBtn').addEventListener('click', signOut);
+
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab-btn').forEach(b => b.className =
+    'tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-white border border-gBorder text-gSubtext');
+  btn.className = 'tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-gBlue text-white';
+  document.getElementById('tab-invoices').classList.toggle('hidden', btn.dataset.tab !== 'invoices');
+  document.getElementById('tab-clients').classList.toggle('hidden', btn.dataset.tab !== 'clients');
+}));
+
+async function loadSummary() {
+  const rate = document.getElementById('reserveRate').value || 30;
+  const { summary } = await api('/api/tax-summary?reserve_rate=' + encodeURIComponent(rate));
+  document.getElementById('sumSafe').textContent = sek(summary.safe_to_spend_sek);
+  document.getElementById('sumReserve').textContent = sek(summary.total_reserve_sek);
+  document.getElementById('sumReserveDetail').textContent =
+    `VAT ${sek(summary.vat_collected_sek)} + preliminary tax ${sek(summary.preliminary_tax_reserve_sek)} (${summary.reserve_rate_percent}%)`;
+  document.getElementById('sumPaid').textContent = sek(summary.paid_ex_vat_sek);
+  document.getElementById('sumCounts').textContent =
+    `${summary.counts.paid} paid · ${summary.counts.sent} sent · ${summary.counts.draft} draft`;
+  document.getElementById('sumOutstanding').textContent = sek(summary.outstanding_sek);
+}
+document.getElementById('reserveRate').addEventListener('change', () => loadSummary().catch(e => showMessage(e.message, false)));
+
+function vatHint() {
+  const sel = document.getElementById('invClient');
+  const client = clients.find(c => c.id === Number(sel.value));
+  const hint = document.getElementById('vatHint');
+  if (!client || !client.vat_preview) { hint.textContent = ''; return; }
+  hint.textContent = `VAT: ${client.vat_preview.rate}% — ${client.vat_preview.note}` +
+    (client.vat_preview.warning ? ' ' + client.vat_preview.warning : '');
+  document.getElementById('invCurrency').value = client.currency;
+  toggleFx();
+}
+function toggleFx() {
+  const cur = document.getElementById('invCurrency').value;
+  document.getElementById('fxRow').classList.toggle('hidden', cur === 'SEK');
+  document.getElementById('fxCurrency').textContent = cur;
+}
+document.getElementById('invClient').addEventListener('change', vatHint);
+document.getElementById('invCurrency').addEventListener('change', toggleFx);
+
+async function loadClients() {
+  const data = await api('/api/clients');
+  clients = data.clients;
+  const sel = document.getElementById('invClient');
+  sel.innerHTML = clients.length
+    ? clients.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.country)})</option>`).join('')
+    : '<option value="">Add a client first</option>';
+  vatHint();
+  document.getElementById('clientList').innerHTML = clients.length ? clients.map(c => `
+    <div class="flex items-center justify-between p-4 rounded-xl border border-gBorder">
+      <div>
+        <div class="font-medium text-sm">${esc(c.name)}</div>
+        <div class="text-xs text-gSubtext">${esc(c.country)} · ${esc(c.client_type)} · ${esc(c.currency)}${c.vat_id ? ' · VAT ' + esc(c.vat_id) : ''}</div>
+        <div class="text-xs text-gSubtext">${c.vat_preview ? esc(c.vat_preview.note) : ''}</div>
+      </div>
+      <button data-delete-client="${c.id}" class="text-sm text-gRed">Delete</button>
+    </div>`).join('')
+    : '<p class="text-sm text-gSubtext">No clients yet. Add your first client to create an invoice.</p>';
+  document.querySelectorAll('[data-delete-client]').forEach(btn =>
+    btn.addEventListener('click', async () => {
+      try { await api('/api/clients?id=' + btn.dataset.deleteClient, { method: 'DELETE' });
+        showMessage('Client deleted.'); await refresh(); }
+      catch (e) { showMessage(e.message, false); }
+    }));
+}
+
+const statusStyle = {
+  draft: 'bg-gSurface text-gSubtext', sent: 'bg-gBlueTint text-gBlue',
+  paid: 'bg-gGreenTint text-gGreen', overdue: 'bg-red-50 text-gRed'
+};
+async function loadInvoices() {
+  const data = await api('/api/invoices');
+  const list = document.getElementById('invoiceList');
+  list.innerHTML = data.invoices.length ? data.invoices.map(inv => `
+    <div class="p-4 rounded-xl border border-gBorder">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="font-medium text-sm">${esc(inv.number)} · ${esc(inv.client_name)}</div>
+          <div class="text-xs text-gSubtext">${esc(inv.description || '')} ${inv.issue_date}${inv.due_date ? ' → due ' + inv.due_date : ''}</div>
+          <div class="text-xs text-gSubtext">${esc(inv.invoice_note || '')}</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-semibold text-sm">${money(inv.total, inv.currency)}</div>
+          <div class="text-xs text-gSubtext">${sek(inv.total_sek)} · VAT ${sek(inv.vat_sek)}</div>
+          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${statusStyle[inv.display_status]}">${inv.display_status}</span>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        ${inv.status === 'draft' ? `<button data-status="sent" data-id="${inv.id}" class="px-3 py-1.5 rounded-full text-xs font-medium bg-gBlueTint text-gBlue">Mark sent</button>
+        <button data-delete-invoice="${inv.id}" class="px-3 py-1.5 rounded-full text-xs font-medium bg-red-50 text-gRed">Delete</button>` : ''}
+        ${inv.status === 'sent' ? `<button data-status="paid" data-id="${inv.id}" class="px-3 py-1.5 rounded-full text-xs font-medium bg-gGreenTint text-gGreen">Mark paid</button>` : ''}
+      </div>
+    </div>`).join('')
+    : '<p class="text-sm text-gSubtext">No invoices yet. Create your first invoice on the left.</p>';
+  list.querySelectorAll('[data-status]').forEach(btn =>
+    btn.addEventListener('click', async () => {
+      try { await api('/api/invoices?id=' + btn.dataset.id,
+        { method: 'PUT', body: JSON.stringify({ status: btn.dataset.status }) });
+        showMessage('Invoice updated.'); await refresh(); }
+      catch (e) { showMessage(e.message, false); }
+    }));
+  list.querySelectorAll('[data-delete-invoice]').forEach(btn =>
+    btn.addEventListener('click', async () => {
+      try { await api('/api/invoices?id=' + btn.dataset.deleteInvoice, { method: 'DELETE' });
+        showMessage('Draft deleted.'); await refresh(); }
+      catch (e) { showMessage(e.message, false); }
+    }));
+}
+
+document.getElementById('clientForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/clients', { method: 'POST', body: JSON.stringify({
+      name: document.getElementById('cliName').value,
+      email: document.getElementById('cliEmail').value,
+      country: document.getElementById('cliCountry').value,
+      client_type: document.getElementById('cliType').value,
+      currency: document.getElementById('cliCurrency').value,
+      vat_id: document.getElementById('cliVat').value
+    })});
+    e.target.reset();
+    document.getElementById('cliCountry').value = 'DE';
+    showMessage('Client added.');
+    await refresh();
+  } catch (err) { showMessage(err.message, false); }
+});
+
+document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/api/invoices', { method: 'POST', body: JSON.stringify({
+      client_id: Number(document.getElementById('invClient').value),
+      description: document.getElementById('invDescription').value,
+      amount_ex_vat: Number(document.getElementById('invAmount').value),
+      currency: document.getElementById('invCurrency').value,
+      exchange_rate: Number(document.getElementById('invFx').value) || undefined,
+      issue_date: document.getElementById('invIssue').value,
+      due_date: document.getElementById('invDue').value || undefined,
+      status: document.getElementById('invStatus').value
+    })});
+    showMessage('Invoice ' + data.invoice.number + ' created.' + (data.warning ? ' ' + data.warning : ''));
+    await refresh();
+  } catch (err) { showMessage(err.message, false); }
+});
+
+async function refresh() {
+  await loadClients();
+  await loadInvoices();
+  await loadSummary();
+}
+
+document.getElementById('invIssue').value = new Date().toISOString().slice(0, 10);
+refresh().catch(e => showMessage(e.message, false));
+</script>
+</body>
+</html>

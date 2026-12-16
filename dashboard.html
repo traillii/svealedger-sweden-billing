@@ -123,13 +123,16 @@
                 <button id="tabTaxLedger" class="nav-item">
                     <span>📊</span> Tax Ledger
                 </button>
+                <a href="app.html" class="nav-item" style="display:flex;text-decoration:none">
+                    <span>✨</span> New workspace · VAT &amp; tax reserve
+                </a>
             </nav>
         </div>
 
         <!-- Bottom Quick Links -->
         <div class="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <a id="billingSettingsNav" href="account.html#billing" class="hover:text-slate-900 font-medium">⚙️ Billing &amp; Payouts</a>
-            <a href="login.html" onclick="localStorage.removeItem('nordic_uid')" class="text-rose-600 hover:text-rose-700 font-medium">Sign Out</a>
+            <a href="login.html" onclick="['nordic_uid','nordic_user_email','svea_session_token'].forEach(k=>localStorage.removeItem(k))" class="text-rose-600 hover:text-rose-700 font-medium">Sign Out</a>
         </div>
     </aside>
 
