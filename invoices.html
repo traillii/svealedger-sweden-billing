@@ -51,6 +51,7 @@
         <tr>
           <th class="p-3">Invoice #</th>
           <th class="p-3">Client</th>
+          <th class="p-3">Client Country</th>
           <th class="p-3">Project</th>
           <th class="p-3 text-right">Net Amount</th>
           <th class="p-3 text-center">VAT %</th>
@@ -61,7 +62,7 @@
         </tr>
       </thead>
       <tbody id="invTableBody" class="divide-y divide-gray-100">
-        <tr><td colspan="9" class="p-8 text-center text-gray-400">Loading invoices...</td></tr>
+        <tr><td colspan="10" class="p-8 text-center text-gray-400">Loading invoices...</td></tr>
       </tbody>
     </table>
   </div>
@@ -462,11 +463,39 @@ async function fillProjectInfo(projectId){
   updateLiveInvoicePreview();
 }
 
+function resolveInvoiceClientCountry(inv) {
+  if (!inv) return "-";
+  const direct = inv.clientCountry || inv.clientCountrySnapshot || inv.countryRegion || inv.country || "";
+  if (String(direct).trim()) return String(direct).trim();
+
+  if (Array.isArray(clientListCache) && clientListCache.length > 0) {
+    const matched = clientListCache.find(c =>
+      (inv.clientPageId && c.id === inv.clientPageId) ||
+      (inv.clientName && (c.name === inv.clientName || c.clientName === inv.clientName))
+    );
+    if (matched) {
+      const cCountry = matched.clientCountry || matched.countryRegion || matched["Client Country"] || matched.country || "";
+      if (String(cCountry).trim()) return String(cCountry).trim();
+    }
+  }
+  return "-";
+}
+
+function getCountryBadgeClass(countryStr) {
+  const val = String(countryStr || "").trim().toLowerCase();
+  if (val.includes("sweden") || val.includes("sverige")) return "bg-sky-100 text-sky-800";
+  if (val.includes("finland")) return "bg-amber-100 text-amber-800";
+  if (val.includes("denmark")) return "bg-stone-200 text-stone-800";
+  if (val.includes("norway")) return "bg-emerald-100 text-emerald-800";
+  if (val.includes("eu")) return "bg-yellow-100 text-yellow-800";
+  return "bg-gray-100 text-gray-700";
+}
+
 function renderInvoiceTable(){
   const tbody = document.getElementById("invTableBody");
   tbody.innerHTML = "";
   if(invoiceListCache.length === 0){
-    tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">No invoices yet. Click "+ Create Invoice" to issue your first bill.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-gray-400">No invoices yet. Click "+ Create Invoice" to issue your first bill.</td></tr>`;
     notifyParentHeight();
     return;
   }
@@ -483,11 +512,14 @@ function renderInvoiceTable(){
           ? `<button class="quickStatusBtn text-emerald-600 hover:underline text-xs font-medium mr-2.5" data-id="${escapeHtml(inv.id)}" data-next="Paid">Mark Paid</button>`
           : "");
 
+    const countryVal = resolveInvoiceClientCountry(inv);
+    const countryBadgeClass = getCountryBadgeClass(countryVal);
     const tr = document.createElement("tr");
     tr.className = "hover:bg-gray-50/70";
     tr.innerHTML = `
       <td class="p-3 font-medium text-gray-900 font-mono text-xs">${escapeHtml(inv.invoiceId || '-')}</td>
       <td class="p-3 text-gray-700 text-xs font-medium">${escapeHtml(inv.clientName || '-')}</td>
+      <td class="p-3 text-xs whitespace-nowrap"><span class="px-2 py-0.5 rounded text-[11px] font-medium ${countryBadgeClass}">${escapeHtml(countryVal)}</span></td>
       <td class="p-3 text-gray-600 text-xs">${escapeHtml(inv.projectName || '-')}</td>
       <td class="p-3 text-right text-gray-700">${formatDirectMoney(inv.netAmount)}</td>
       <td class="p-3 text-center text-gray-600">${Number(inv.vatRate || 0).toFixed(0)}%</td>
@@ -723,17 +755,26 @@ function closePreviewModal(){
 
 async function loadInvoiceList(){
   const tbody = document.getElementById("invTableBody");
-  tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">Loading invoices...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-gray-400">Loading invoices...</td></tr>`;
   try{
     const ret = await workerBFetch({ action: "listInvoices", uid });
     if(!ret.success){
-      tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-red-500">${escapeHtml(ret.error || "Failed to load invoices")}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-red-500">${escapeHtml(ret.error || "Failed to load invoices")}</td></tr>`;
       return;
     }
     invoiceListCache = ret.invoices || [];
+    if (clientListCache.length === 0) {
+      try {
+        const cJson = await workerBFetch({ uid, action: "getClientList" });
+        if (cJson && cJson.success) {
+          clientListCache = cJson.clients || [];
+          clientCacheTime = Date.now();
+        }
+      } catch (e) {}
+    }
     renderInvoiceTable();
   }catch(err){
-    tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-red-500">Network error: ${escapeHtml(err.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-red-500">Network error: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
