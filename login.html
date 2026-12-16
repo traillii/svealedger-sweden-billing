@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Sign In | SveaLedger — Swedish Freelancer Invoicing & VAT Workspace</title>
-    <meta name="description" content="Sign in to your SveaLedger workspace to manage clients, SEK & EUR invoices, 25% MOMS, EU reverse charge, and AI receipt OCR for freelancers and small businesses in Sweden.">
+    <title>Sign In | SveaLedger — For One-Person Companies in Sweden</title>
+    <meta name="description" content="Sign in to SveaLedger to manage foreign-client invoices, VAT, Stripe income and your tax reserve.">
     <meta name="keywords" content="SveaLedger login, sign in SveaLedger, Swedish freelancer invoicing, Enskild firma workspace, SEK EUR billing, MOMS receipt OCR">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://saa-signup.pages.dev/login.html">
@@ -14,13 +14,13 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="SveaLedger">
     <meta property="og:title" content="Sign In | SveaLedger Workspace">
-    <meta property="og:description" content="Sign in to access your SveaLedger client, project, invoice, and VAT receipt workspace for Sweden.">
+    <meta property="og:description" content="Sign in to your SveaLedger workspace for foreign-client invoicing, VAT and tax reserves.">
     <meta property="og:url" content="https://saa-signup.pages.dev/login.html">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Sign In | SveaLedger">
-    <meta name="twitter:description" content="Access your SveaLedger workspace for SEK & EUR billing, MOMS tracking, and AI receipt OCR.">
+    <meta name="twitter:description" content="Access your SveaLedger workspace for foreign-client invoicing, VAT and tax reserves.">
 
     <!-- Structured Data (WebPage) -->
     <script type="application/ld+json">
@@ -29,7 +29,7 @@
       "@type": "WebPage",
       "name": "Sign In to SveaLedger",
       "url": "https://saa-signup.pages.dev/login.html",
-      "description": "Sign in to your SveaLedger account for Swedish freelancers, Enskild firma owners, and small ABs.",
+      "description": "Sign in to your SveaLedger account for one-person companies in Sweden that bill clients abroad.",
       "isPartOf": {
         "@type": "WebSite",
         "name": "SveaLedger",
@@ -423,16 +423,16 @@
                 </div>
 
                 <div class="brand-hero">
-                    <span class="status-pill"><span class="status-dot"></span>Public Beta · Sweden Ready</span>
-                    <h2>Welcome back to your SveaLedger hub</h2>
-                    <p>Sign in to manage clients, SEK &amp; EUR billing, 25% MOMS and EU reverse charge records, and AI receipt scans.</p>
+                    <span class="status-pill"><span class="status-dot"></span>Public Beta · Free</span>
+                    <h2>Your foreign invoices, VAT and tax reserve — in one place</h2>
+                    <p>Sign in to manage clients abroad, invoices in SEK, EUR and USD, Stripe income and the tax you have set aside.</p>
                 </div>
             </div>
 
             <ul class="highlights">
-                <li><span class="dot"></span><span>Direct access to your SveaLedger client, project &amp; invoice workspace</span></li>
-                <li><span class="dot"></span><span>SEK &amp; EUR workflows with MOMS tracking and AI receipt OCR</span></li>
-                <li><span class="dot"></span><span>Clean desktop workflow built for Swedish freelancers &amp; micro-ABs</span></li>
+                <li><span class="dot"></span><span>Clients, projects and invoices for Swedish, EU and non-EU customers</span></li>
+                <li><span class="dot"></span><span>VAT (moms) tracking with AI receipt OCR</span></li>
+                <li><span class="dot"></span><span>English interface, Swedish tax terms explained</span></li>
             </ul>
         </aside>
 
@@ -444,7 +444,7 @@
 
             <form id="loginForm">
                 <div class="form-group">
-                    <label for="email">Work Email</label>
+                    <label for="email">Email Address</label>
                     <input type="email" id="email" name="email" autocomplete="email" placeholder="name@company.se" required>
                 </div>
                 <div class="form-group">
@@ -474,7 +474,7 @@
                 Don’t have an account?<a href="register.html">Create a free account</a>
             </div>
             <div class="legal-links">
-                By signing in, you agree to our <a href="privacy.html">Privacy Policy</a>.
+                By signing in, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.
             </div>
         </main>
     </div>
@@ -503,7 +503,7 @@
                 try {
                     data = JSON.parse(text);
                 } catch {
-                    throw new Error(`Unexpected server response (HTTP ${response.status}). Please verify functions/api/login.js is deployed.`);
+                    throw new Error('Something went wrong on our side. Please try again in a moment.');
                 }
 
                 if (response.ok) {
@@ -513,7 +513,7 @@
                 
                     if (!resolvedUserId) {
                         msgEl.style.color = '#C5221F';
-                        msgEl.textContent = 'Login API did not return User_ID: ' + JSON.stringify(data);
+                        msgEl.textContent = 'Something went wrong while signing you in. Please try again.';
                         btn.disabled = false;
                         btn.textContent = 'Sign In';
                         return;
@@ -527,8 +527,6 @@
                 
                     msgEl.style.color = '#137333';
                     msgEl.textContent = 'Signed in successfully! Opening workspace...';
-                    console.log('login response:', { resolvedUserId, hasToken: Boolean(sessionToken), data });
-                    debugger;
                     setTimeout(() => {
                         window.location.href = `dashboard.html?uid=${encodeURIComponent(resolvedUserId)}`;
                     }, 600);
