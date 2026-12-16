@@ -113,7 +113,7 @@
         return false;
       }
     }
-    return /^[A-Z]{2}[A-Z0-9]{2,14}$/.test(norm) \vert{}\vert{} /^[0-9]{8,14}$/.test(norm);
+    return /^[A-Z]{2}[A-Z0-9]{2,14}$/.test(norm) || /^[0-9]{8,14}$/.test(norm);
   }
 
   function resolveDomesticRateByCategory(category, invoiceDateStr, customVatRate) {
