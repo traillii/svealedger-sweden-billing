@@ -147,7 +147,6 @@ export async function onRequestPost({ request, env }) {
         User_ID: userId,
         uid: userId,
         notionSynced,
-        notionError,
       }),
       {
         status: 201,
@@ -159,7 +158,7 @@ export async function onRequestPost({ request, env }) {
     );
   } catch (err) {
     return Response.json(
-      { error: "Account registration failed: " + err.message },
+      { error: "Account registration failed. Please try again." },
       { status: 500 }
     );
   }

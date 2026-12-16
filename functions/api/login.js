@@ -7,11 +7,12 @@ function toBase64Url(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function signBearerToken(uid, email, secret, ttlSeconds = 60 * 60 * 24 * 7) {
+async function signBearerToken(uid, email, secret, tokenVersion = 0, ttlSeconds = 60 * 60 * 24 * 7) {
   if (!secret || !uid) return "";
   const payload = {
     uid: String(uid),
     email: String(email || ""),
+    tv: tokenVersion,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
@@ -49,6 +50,9 @@ export async function onRequestPost({ request, env }) {
       .first();
 
     if (!user) {
+      // Spend similar time as a real verification to avoid leaking
+      // whether the email is registered through response timing.
+      await verifyPassword(password, "0".repeat(64), "0".repeat(32));
       return Response.json(
         { error: "Invalid email address or password." },
         { status: 401 }
@@ -72,9 +76,15 @@ export async function onRequestPost({ request, env }) {
     const cookie = await createSessionCookie(
       user.id,
       user.Email,
-      env.JWT_SECRET
+      env.JWT_SECRET,
+      user.token_version || 0
     );
-    const token = await signBearerToken(userId, user.Email, secret);
+    const token = await signBearerToken(
+      userId,
+      user.Email,
+      secret,
+      user.token_version || 0
+    );
 
     return new Response(
       JSON.stringify({
@@ -94,7 +104,7 @@ export async function onRequestPost({ request, env }) {
     );
   } catch (err) {
     return Response.json(
-      { error: "Sign in failed: " + err.message },
+      { error: "Sign in failed. Please try again." },
       { status: 500 }
     );
   }

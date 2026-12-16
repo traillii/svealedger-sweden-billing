@@ -39,15 +39,16 @@ export async function verifyPassword(password, storedHashHex, saltHex) {
   return diff === 0;
 }
 
-export async function createSessionCookie(
-  userId,
-  email,
-  secret = "nordic-crm-secret-key"
-) {
+export async function createSessionCookie(userId, email, secret, tokenVersion = 0) {
+  if (!secret) {
+    // Never fall back to a known secret: anyone could forge session cookies.
+    throw new Error("JWT_SECRET is not configured");
+  }
   const encoder = new TextEncoder();
   const payload = JSON.stringify({
     userId,
     email,
+    tv: tokenVersion,
     exp: Date.now() + 7 * 24 * 3600 * 1000,
   });
   const payloadB64 = btoa(payload);
@@ -67,3 +68,24 @@ export async function createSessionCookie(
   return `nordic_session=${payloadB64}.${sigHex}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`;
 }
 
+
+// --- Password reset tokens -------------------------------------------------
+// Plaintext token goes only into the email link; the database stores its
+// SHA-256 hash.
+
+export function generateResetToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
