@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy | SveaLedger</title>
-  <meta name="description" content="Privacy Policy for SveaLedger: how your email address, account details, and D1 business records are handled." />
+  <meta name="description" content="Privacy Policy for SveaLedger: what account and business data we store, which service providers we use, and your rights." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://saa-signup.pages.dev/privacy.html" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SveaLedger" />
   <meta property="og:title" content="Privacy Policy | SveaLedger" />
-  <meta property="og:description" content="How SveaLedger handles account email addresses, D1 records, Cloudflare delivery, and automation workflows." />
+  <meta property="og:description" content="How SveaLedger handles your account, invoicing and receipt data, and the service providers involved." />
   <meta property="og:url" content="https://saa-signup.pages.dev/privacy.html" />
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -68,8 +68,7 @@
           </svg>
         </div>
         <div class="flex items-baseline gap-1.5">
-          <span class="font-display text-[19px] font-semibold text-gText tracking-tight">Svea</span>
-          <span class="font-display text-[19px] font-normal text-gSubtext tracking-tight">Ledger</span>
+          <span class="font-display text-[19px] font-semibold text-gText tracking-tight">SveaLedger</span>
         </div>
       </a>
 
@@ -99,39 +98,63 @@
             Privacy Policy
           </h1>
           <p class="mt-2.5 text-sm sm:text-base text-gSubtext">
-            Clear overview of how account information and workspace data are handled in SveaLedger.
+            What we store, why, which service providers are involved, and the rights you have over your data.
           </p>
         </div>
 
+        <!--
+          TODO before publishing (Ma to confirm):
+          1. Contact email and operator identity (name/company) in section 1.
+          2. Actual storage: Cloudflare D1 only, or also Notion? Name every processor,
+             including the AI OCR provider, in section 5.
+          3. How SMTP credentials are stored (encrypted? app passwords only?).
+          4. Retention periods for deleted accounts, backups and logs in section 6.
+        -->
         <div class="mt-8 space-y-5 text-[15px] leading-relaxed text-gSubtext">
           <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
-            <h2 class="font-display text-base font-semibold text-gText mb-1.5">1. Email &amp; Account Purpose</h2>
-            <p>We collect your email address only for account creation and service communication.</p>
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">1. Who we are</h2>
+            <p>SveaLedger is an invoicing, VAT and tax-reserve workspace for one-person companies in Sweden. For privacy questions or requests about your data, contact us at <span class="font-medium text-gText">[contact email to be added]</span>.</p>
           </div>
 
           <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
-            <h2 class="font-display text-base font-semibold text-gText mb-1.5">2. No Marketing Sharing</h2>
-            <p>We will not sell, rent or share your personal information with third parties for marketing purposes.</p>
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">2. What we store</h2>
+            <p>Your account email address and login credentials; the business data you enter, such as clients, projects, invoices, expenses and tax records; receipt images and the data extracted from them; and, if you connect them, Stripe subscription data and the SMTP settings you configure for payment reminders. We also store basic technical data needed to run and secure the service, such as session information in your browser.</p>
           </div>
 
           <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
-            <h2 class="font-display text-base font-semibold text-gText mb-1.5">3. Data Storage &amp; Deletion</h2>
-            <p>Your data is stored in encrypted form in a D1 database and protected by access controls. You may request deletion of your account at any time.</p>
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">3. Why we use it</h2>
+            <p>We use your data only to provide the service you signed up for: running your account, showing your workspace, sending the reminders you configure, and keeping the service secure. We do not sell, rent or share your personal information for marketing, and we do not use your business data to train AI models.</p>
           </div>
 
           <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
-            <h2 class="font-display text-base font-semibold text-gText mb-1.5">4. Infrastructure &amp; Automation</h2>
-            <p>We use Cloudflare to deliver our website services, and if you configure SMTP, you can enjoy automation for polite, scheduled payment reminders.</p>
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">4. Where it is stored</h2>
+            <p>Your account and workspace data are stored in a Cloudflare D1 database with access controls, and the website is delivered through Cloudflare. Receipt images you upload are processed by an AI provider to extract amounts, VAT rates and currency details.</p>
           </div>
+
           <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
-            <h2 class="font-display text-base font-semibold text-gText mb-1.5">5. Add clients & scan receipts</h2>
-            <p>Log active clients and upload receipts—AI fills in amounts, VAT rates, and currency details while archiving proofs cleanly.</p>
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">5. Service providers</h2>
+            <p>We rely on a small number of providers to run SveaLedger: Cloudflare (hosting and database), Stripe (subscription data, if you connect it), an AI provider (receipt text extraction), and the email provider behind the SMTP settings you configure yourself. Each provider only receives the data needed for its part of the service.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">6. Retention and deletion</h2>
+            <p>We keep your data while your account is active. You may request deletion of your account and its data at any time by contacting us; we will delete it unless we are required by law to keep specific records. Note that Swedish bookkeeping rules may require you to keep your own accounting records for seven years — exporting what you need before deletion is your responsibility.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">7. Your rights</h2>
+            <p>Under the GDPR you can request access to your personal data, correction of inaccurate data, deletion, restriction of processing, and a copy of your data in a portable format. Contact us and we will respond within one month. You also have the right to complain to the Swedish Authority for Privacy Protection (Integritetsskyddsmyndigheten, IMY).</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gSurface border border-gBorder/80">
+            <h2 class="font-display text-base font-semibold text-gText mb-1.5">8. Changes to this policy</h2>
+            <p>If we change how we handle your data, we will update this page and, for material changes, notify you by email or in the service before the change takes effect.</p>
           </div>
         </div>
 
         <div class="mt-9 pt-6 border-t border-gBorder flex flex-wrap items-center justify-between gap-4 text-sm">
           <a href="index.html" class="inline-flex items-center gap-1.5 font-medium text-gBlue hover:underline">
-            <span>← Back to signup &amp; home</span>
+            <span>← Back to home</span>
           </a>
           <span class="text-xs text-gSubtext">Last updated: December 2026</span>
         </div>
@@ -146,6 +169,7 @@
       <div class="flex items-center gap-5">
         <a href="index.html" class="hover:text-gText">Home</a>
         <a href="smtp-guide.html" class="hover:text-gText">SMTP Guide</a>
+        <a href="terms.html" class="hover:text-gText">Terms</a>
         <a href="register.html" class="hover:text-gText">Register</a>
       </div>
     </div>
