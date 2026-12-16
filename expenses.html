@@ -188,11 +188,6 @@
       display: inline-block;
       margin-top: 3px;
     }
-    .fx-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
     .modal {
       display: none;
       position: fixed;
@@ -226,26 +221,26 @@
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-title">Total Gross Paid</div>
-        <div class="kpi-value" id="kpiGross">€0.00</div>
+        <div class="kpi-value" id="kpiGross">0.00 kr</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Reclaimable Input VAT (MOMS)</div>
-        <div class="kpi-value green" id="kpiVat">€0.00</div>
+        <div class="kpi-value green" id="kpiVat">0.00 kr</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Eligible Deductible Expense</div>
-        <div class="kpi-value blue" id="kpiDeductible">€0.00</div>
+        <div class="kpi-value blue" id="kpiDeductible">0.00 kr</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Total Capital Assets</div>
-        <div class="kpi-value" id="kpiAssets">€0.00</div>
+        <div class="kpi-value" id="kpiAssets">0.00 kr</div>
       </div>
     </div>
 
     <div class="header-bar">
       <div>
         <h2>Expenses & Capital Assets</h2>
-        <div class="header-sub">Upload receipts for AI merchant extraction, foreign-currency conversion, and Swedish MOMS categorization</div>
+        <div class="header-sub">Extract receipt fields directly and fill/display values as printed without recalculation</div>
       </div>
       <div class="actions">
         <select id="ledgerFilter" style="width:auto;" onchange="renderTable()">
@@ -264,7 +259,7 @@
       <div class="form-grid">
         <div class="form-group">
           <label>Merchant / Transaction *</label>
-          <input type="text" id="transactionName" placeholder="e.g. AWS EMEA / ICA Supermarket" required />
+          <input type="text" id="transactionName" placeholder="e.g. RESTURANG NORRLIGA" required />
         </div>
         <div class="form-group">
           <label>Org.nr (Sweden)</label>
@@ -276,7 +271,7 @@
         </div>
         <div class="form-group">
           <label>Expense Category *</label>
-          <select id="expenseCategory" onchange="onCategoryChange()">
+          <select id="expenseCategory">
             <option value="Training & Courses">Training &amp; Courses</option>
             <option value="Insurance">Insurance</option>
             <option value="Bank & Payment Fees">Bank &amp; Payment Fees</option>
@@ -291,16 +286,16 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Gross Paid EUR (Incl. VAT) *</label>
+          <label>Gross Paid (As Printed) *</label>
           <input type="number" id="grossPaid" step="0.01" placeholder="0.00" oninput="recalcPreview()" />
         </div>
         <div class="form-group">
           <label>Input VAT Rate (MOMS %) *</label>
           <select id="inputVatRate" onchange="recalcPreview()">
-            <option value="0.25">25% Standard (Sweden default)</option>
-            <option value="0.12">12% Food / Restaurant / Hotel</option>
-            <option value="0.06">6% Transport / Books</option>
-            <option value="0">0% Reverse Charge / Exempt</option>
+            <option value="0.25">25%</option>
+            <option value="0.12">12%</option>
+            <option value="0.06">6%</option>
+            <option value="0">0%</option>
           </select>
         </div>
         <div class="form-group">
@@ -313,9 +308,9 @@
         <div class="form-group">
           <label>Tax Deductibility *</label>
           <select id="taxDeductibility" onchange="onDeductibilityChange()">
-            <option value="Fully Deductible">Fully Deductible (100%)</option>
+            <option value="Fully Deductible">Fully Deductible</option>
             <option value="Partially Deductible">Partially Deductible</option>
-            <option value="Non-deductible">Non-deductible (0%)</option>
+            <option value="Non-deductible">Non-deductible</option>
           </select>
         </div>
         <div class="form-group" id="deductRatioGroup" style="display:none;">
@@ -329,7 +324,7 @@
       </div>
 
       <div style="margin-top:12px;">
-        <button type="button" class="btn btn-sm" onclick="toggleMultiVatPanel(true)">＋ Multi-Rate VAT Split (e.g. 12% Food + 25% Alcohol)</button>
+        <button type="button" class="btn btn-sm" onclick="toggleMultiVatPanel(true)">＋ Multi-Rate VAT Split</button>
       </div>
 
       <div class="multi-vat-box" id="multiVatBox">
@@ -348,8 +343,8 @@
 
       <div class="upload-box">
         <div style="font-size:24px;">🧾</div>
-        <div style="font-weight:600; margin-top:4px;">Receipt Archive & AI Extraction</div>
-        <div style="font-size:12px; color:var(--muted);">Images are compressed and archived automatically. AI extracts merchant, Org.nr, invoice date, FX conversion, Swedish MOMS rates, and multi-rate splits.</div>
+        <div style="font-weight:600; margin-top:4px;">Receipt Archive & Direct Field Extraction</div>
+        <div style="font-size:12px; color:var(--muted);">Extracts merchant, Org.nr, date, printed total, and printed VAT rate directly into the form fields without recalculation.</div>
         <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleImageFile(this)" />
         <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleImageFile(this)" />
         <div class="upload-btns">
@@ -362,9 +357,9 @@
       </div>
 
       <div class="calc-bar">
-        <span><strong>Net Expense:</strong> <span id="prevNet">€0.00</span></span>
-        <span><strong>Reclaimable Input VAT:</strong> <span id="prevVat" style="color:var(--success);">€0.00</span></span>
-        <span><strong>Eligible Deductible Amount:</strong> <span id="prevDeduct" style="color:var(--primary);">€0.00</span></span>
+        <span><strong>Amount:</strong> <span id="prevNet">0.00 kr</span></span>
+        <span><strong>Printed VAT:</strong> <span id="prevVat" style="color:var(--success);">0.00 kr</span></span>
+        <span><strong>Recorded Amount:</strong> <span id="prevDeduct" style="color:var(--primary);">0.00 kr</span></span>
       </div>
 
       <div class="form-footer">
@@ -455,17 +450,15 @@
     }
 
     let activeCurrency = urlParams.get("currency") || localStorage.getItem("nordic_display_currency") || localStorage.getItem("nordic_currency") || "SEK";
-    let eurToSekRate = parseFloat(urlParams.get("fx") || localStorage.getItem("nordic_eur_sek_rate") || localStorage.getItem("nordic_eur_to_sek") || "11.35");
-    if (!eurToSekRate || eurToSekRate <= 0) eurToSekRate = 11.35;
     let allExpenses = [];
     let isMultiVatMode = false;
 
-    function formatExpenseMoney(amountInEur) {
-      const num = Number(amountInEur || 0);
-      if (activeCurrency === "SEK") {
-        return (num * eurToSekRate).toFixed(2) + " kr";
+    function formatExpenseMoney(amountVal) {
+      const num = Number(amountVal || 0);
+      if (activeCurrency === "EUR") {
+        return "€" + num.toFixed(2);
       }
-      return "€" + num.toFixed(2);
+      return num.toFixed(2) + " kr";
     }
 
     function renderView() {
@@ -477,8 +470,6 @@
       const data = event.data || {};
       if (data.type === "NORDIC_CURRENCY_CHANGE" || data.type === "CURRENCY_CHANGE" || data.currency) {
         if (data.currency) activeCurrency = data.currency;
-        const incomingRate = Number(data.rate || data.eurToSekRate || 0);
-        if (incomingRate > 0) eurToSekRate = incomingRate;
         renderView();
       }
     });
@@ -519,10 +510,8 @@
           container.innerHTML = "";
           rows.forEach(r => addSplitRow(r));
         } else if (!container.children.length) {
-          const currentGross = parseFloat(document.getElementById("grossPaid").value) || 0;
-          const currentRate = parseFloat(document.getElementById("inputVatRate").value) || 0.12;
-          addSplitRow({ rate: currentRate, grossPaid: currentGross > 0 ? currentGross : "", label: "Item 1" });
-          addSplitRow({ rate: 0.25, grossPaid: "", label: "Item 2" });
+          addSplitRow({ rate: 0.12, grossPaid: "", label: "" });
+          addSplitRow({ rate: 0.25, grossPaid: "", label: "" });
         }
       } else {
         box.classList.remove("active");
@@ -542,13 +531,13 @@
 
       row.innerHTML = `
         <select class="split-rate" onchange="recalcPreview()">
-          <option value="0.25" ${rateVal === "0.25" ? "selected" : ""}>25% Standard</option>
-          <option value="0.12" ${rateVal === "0.12" ? "selected" : ""}>12% Food / Hotel</option>
-          <option value="0.06" ${rateVal === "0.06" ? "selected" : ""}>6% Transport / Books</option>
-          <option value="0" ${rateVal === "0" ? "selected" : ""}>0% Exempt / Reverse</option>
+          <option value="0.25" ${rateVal === "0.25" ? "selected" : ""}>25%</option>
+          <option value="0.12" ${rateVal === "0.12" ? "selected" : ""}>12%</option>
+          <option value="0.06" ${rateVal === "0.06" ? "selected" : ""}>6%</option>
+          <option value="0" ${rateVal === "0" ? "selected" : ""}>0%</option>
         </select>
-        <input type="number" step="0.01" class="split-gross" placeholder="Gross EUR" value="${escapeHtml(grossVal)}" oninput="recalcPreview()" />
-        <input type="text" class="split-label" placeholder="Label (e.g. mat)" value="${escapeHtml(labelVal)}" />
+        <input type="number" step="0.01" class="split-gross" placeholder="Amount" value="${escapeHtml(grossVal)}" oninput="recalcPreview()" />
+        <input type="text" class="split-label" placeholder="Label" value="${escapeHtml(labelVal)}" />
         <select class="split-deduct" onchange="recalcPreview()">
           <option value="Fully Deductible" ${deductVal === "Fully Deductible" ? "selected" : ""}>Fully Deductible</option>
           <option value="Partially Deductible" ${deductVal === "Partially Deductible" ? "selected" : ""}>Partially Deductible</option>
@@ -568,7 +557,7 @@
         grossPaid: parseFloat(r.querySelector(".split-gross")?.value || 0),
         label: (r.querySelector(".split-label")?.value || "").trim(),
         taxDeductibility: r.querySelector(".split-deduct")?.value || "Fully Deductible",
-        deductRatioPct: parseFloat(document.getElementById("deductRatio").value) || 50,
+        deductRatioPct: parseFloat(document.getElementById("deductRatio").value) || 100,
       }));
     }
 
@@ -579,12 +568,12 @@
       document.getElementById("transactionName").value = "";
       document.getElementById("orgNr").value = "";
       document.getElementById("invoiceDate").value = new Date().toISOString().slice(0, 10);
-      document.getElementById("expenseCategory").value = "Software/SaaS";
+      document.getElementById("expenseCategory").value = "Travel & Meals";
       document.getElementById("grossPaid").value = "";
-      document.getElementById("inputVatRate").value = "0.25";
+      document.getElementById("inputVatRate").value = "0.12";
       document.getElementById("assetType").value = "Current Expense";
       document.getElementById("taxDeductibility").value = "Fully Deductible";
-      document.getElementById("deductRatio").value = "50";
+      document.getElementById("deductRatio").value = "100";
       document.getElementById("taxLedger").value = new Date().toISOString().slice(0, 4);
       document.getElementById("splitRowsContainer").innerHTML = "";
       toggleMultiVatPanel(false);
@@ -604,13 +593,12 @@
       document.getElementById("transactionName").value = item.transactionName || "";
       document.getElementById("orgNr").value = item.orgNr || item.taxId || "";
       document.getElementById("invoiceDate").value = item.invoiceDate || new Date().toISOString().slice(0, 10);
-      document.getElementById("expenseCategory").value = item.expenseCategory || "Office & Admin";
+      document.getElementById("expenseCategory").value = item.expenseCategory || "Travel & Meals";
       document.getElementById("grossPaid").value = Number(item.grossPaid || 0).toFixed(2);
-      document.getElementById("inputVatRate").value = String(item.inputVatRate ?? 0.25);
+      document.getElementById("inputVatRate").value = String(item.inputVatRate ?? 0.12);
       document.getElementById("assetType").value = item.assetType || "Current Expense";
       document.getElementById("taxDeductibility").value = item.taxDeductibility || "Fully Deductible";
-      const ratioPct = getCustomRatioMap()[item.id] ?? (item.deductRatio !== undefined ? item.deductRatio : 50);
-      document.getElementById("deductRatio").value = ratioPct;
+      document.getElementById("deductRatio").value = "100";
       document.getElementById("taxLedger").value = item.taxLedger || "2026";
       toggleMultiVatPanel(false);
       onDeductibilityChange();
@@ -635,60 +623,22 @@
       }
     }
 
-    function onCategoryChange() {
-      const cat = document.getElementById("expenseCategory").value;
-      const vatEl = document.getElementById("inputVatRate");
-      if (cat === "Travel & Meals") {
-        vatEl.value = "0.12";
-      } else if (cat === "Insurance" || cat === "Bank & Payment Fees") {
-        vatEl.value = "0";
-      } else {
-        vatEl.value = "0.25";
-      }
-      recalcPreview();
-    }
-
     function onDeductibilityChange() {
       const status = document.getElementById("taxDeductibility").value;
       const ratioGroup = document.getElementById("deductRatioGroup");
-      if (status === "Partially Deductible") {
-        ratioGroup.style.display = "block";
-      } else {
-        ratioGroup.style.display = "none";
-      }
+      ratioGroup.style.display = status === "Partially Deductible" ? "block" : "none";
       recalcPreview();
     }
 
     function recalcPreview() {
-      const status = document.getElementById("taxDeductibility").value;
-      const customRatioPct = parseFloat(document.getElementById("deductRatio").value) || 0;
-
-      if (isMultiVatMode) {
-        const rawLines = Array.isArray(lastOcrMeta?.taxLines) ? lastOcrMeta.taxLines : [];
-        const grossVal = parseFloat(document.getElementById("grossPaid").value) || 0;
-        const summary = TaxEngine.summarizeExtractedTaxLines({
-          grossPaid: grossVal,
-          lines: rawLines,
-          taxDeductibility: status,
-          deductRatioPct: customRatioPct,
-        });
-        document.getElementById("prevNet").innerText = formatExpenseMoney(grossVal);
-        document.getElementById("prevVat").innerText = formatExpenseMoney(summary.reclaimableInputVat);
-        document.getElementById("prevDeduct").innerText = formatExpenseMoney(summary.eligibleDeductibleAmount);
-        return;
-      }
-
       const gross = parseFloat(document.getElementById("grossPaid").value) || 0;
-      const vatRate = parseFloat(document.getElementById("inputVatRate").value) || 0;
-      const calc = TaxEngine.calculateSingleExpenseTax({
-        grossPaid: gross,
-        inputVatRate: vatRate,
-        taxDeductibility: status,
-        deductRatioPct: customRatioPct,
-      });
-      document.getElementById("prevNet").innerText = formatExpenseMoney(calc.netExpense);
-      document.getElementById("prevVat").innerText = formatExpenseMoney(calc.reclaimableInputVat);
-      document.getElementById("prevDeduct").innerText = formatExpenseMoney(calc.eligibleDeductibleAmount);
+      const lines = Array.isArray(lastOcrMeta?.taxLines) ? lastOcrMeta.taxLines : [];
+      const printedVat = lines.length > 0
+        ? lines.reduce((acc, l) => acc + (Number(l.vatAmount) || 0), 0)
+        : 0;
+      document.getElementById("prevNet").innerText = formatExpenseMoney(gross);
+      document.getElementById("prevVat").innerText = formatExpenseMoney(printedVat);
+      document.getElementById("prevDeduct").innerText = formatExpenseMoney(gross);
     }
 
     function compressReceiptImage(dataUrl, maxSide = 1600, initialQuality = 0.85) {
@@ -759,7 +709,7 @@
       const statusEl = document.getElementById("ocrStatus");
       statusEl.style.display = "block";
       statusEl.className = "ocr-banner ocr-loading";
-      statusEl.innerText = "✨ Extracting merchant, Org.nr, date, FX conversion, and Swedish MOMS rates...";
+      statusEl.innerText = "✨ Extracting receipt fields directly...";
       notifyParentHeight();
       try {
         const res = await authedWorkerCFetch("/api/ocr", {
@@ -772,12 +722,9 @@
         }
         const info = json.data;
         lastOcrMeta = info;
+
         if (info.transactionName) {
-          let labelName = info.transactionName;
-          if (info.converted && info.originalAmount && info.currency && !labelName.includes(info.currency)) {
-            labelName = `${labelName} (${Number(info.originalAmount).toFixed(2)} ${info.currency})`;
-          }
-          document.getElementById("transactionName").value = labelName;
+          document.getElementById("transactionName").value = String(info.transactionName).trim();
         }
         const extractedOrg = info.orgNr || info.taxId || "";
         if (extractedOrg) {
@@ -787,11 +734,9 @@
           document.getElementById("invoiceDate").value = info.invoiceDate;
           syncLedgerFromDate();
         }
-        const grossVal = Number(info.grossPaid);
+        const grossVal = Number(info.grossPaid ?? info.originalAmount);
         if (Number.isFinite(grossVal) && grossVal > 0) {
           document.getElementById("grossPaid").value = grossVal.toFixed(2);
-        } else if (Number.isFinite(Number(info.originalAmount)) && Number(info.originalAmount) > 0) {
-          document.getElementById("grossPaid").value = Number(info.originalAmount).toFixed(2);
         }
         if (info.expenseCategory) {
           const catSelect = document.getElementById("expenseCategory");
@@ -805,11 +750,7 @@
           const vStr = String(info.inputVatRate);
           if (allowedVat.includes(vStr)) {
             document.getElementById("inputVatRate").value = vStr;
-          } else {
-            onCategoryChange();
           }
-        } else {
-          onCategoryChange();
         }
         if (info.assetType) {
           document.getElementById("assetType").value = info.assetType === "Capital Asset" ? "Capital Asset" : "Current Expense";
@@ -823,9 +764,7 @@
           const mappedRows = lines.map((l) => ({
             rate: l.rate,
             grossPaid: "",
-            label: l.label
-              ? `${l.label} (Moms: ${Number(l.vatAmount || 0).toFixed(2)})`
-              : `Moms: ${Number(l.vatAmount || 0).toFixed(2)}`,
+            label: l.label || "",
           }));
           toggleMultiVatPanel(true, mappedRows);
         } else {
@@ -833,17 +772,12 @@
         }
 
         recalcPreview();
-        const fxRate = (info.converted && info.originalAmount > 0 && info.grossPaid > 0)
-          ? ` (FX ${(Number(info.grossPaid) / Number(info.originalAmount)).toFixed(4)})`
-          : "";
-        const fxNote = info.converted
-          ? ` | Converted ${Number(info.originalAmount).toFixed(2)} ${info.currency} → €${Number(info.grossPaid).toFixed(2)}${fxRate}`
-          : ` | €${Number(info.grossPaid || 0).toFixed(2)}`;
+        const amtNote = ` | Total: ${Number(info.grossPaid || info.originalAmount || 0).toFixed(2)} ${info.currency || ""}`.trim();
         const dateNote = info.invoiceDate ? ` | ${info.invoiceDate}` : "";
         const orgNote = extractedOrg ? ` | Org.nr: ${extractedOrg}` : "";
-        const splitNote = lines.length >= 2 ? ` | Multi-VAT (${lines.length} rates detected)` : ` | MOMS ${Math.round((info.inputVatRate || 0) * 100)}%`;
+        const vatNote = ` | VAT ${Math.round((info.inputVatRate || 0) * 100)}%`;
         statusEl.className = "ocr-banner ocr-success";
-        statusEl.innerText = `✅ Extracted: ${info.transactionName || "Merchant"}${orgNote}${fxNote}${dateNote}${splitNote}. Review before saving.`;
+        statusEl.innerText = `✅ Extracted: ${info.transactionName || "Merchant"}${orgNote}${amtNote}${dateNote}${vatNote}. Review before saving.`;
       } catch (err) {
         statusEl.className = "ocr-banner ocr-error";
         statusEl.innerText = `⚠️ AI extraction incomplete (${err.message}). Please enter details manually.`;
@@ -864,21 +798,6 @@
       notifyParentHeight();
     }
 
-    function getCustomRatioMap() {
-      try {
-        return JSON.parse(localStorage.getItem(`nordic_exp_ratios_${CURRENT_UID}`) || "{}");
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function saveCustomRatio(expenseId, ratioPct) {
-      if (!expenseId) return;
-      const map = getCustomRatioMap();
-      map[expenseId] = ratioPct;
-      localStorage.setItem(`nordic_exp_ratios_${CURRENT_UID}`, JSON.stringify(map));
-    }
-
     async function loadExpenses() {
       if (!sessionToken || !CURRENT_UID) {
         return;
@@ -896,39 +815,17 @@
       }
     }
 
-    function normalizeDeductibleDisplay(item) {
-      const status = (item.taxDeductibility || "").toLowerCase();
-      if (status === "non-deductible") {
-        return { vat: 0, deduct: 0 };
-      }
-      if (status === "partially deductible") {
-        const customPct = getCustomRatioMap()[item.id];
-        if (customPct !== undefined) {
-          const calc = TaxEngine.calculateSingleExpenseTax({
-            grossPaid: item.grossPaid,
-            inputVatRate: item.inputVatRate,
-            taxDeductibility: item.taxDeductibility,
-            deductRatioPct: customPct,
-          });
-          return { vat: calc.reclaimableInputVat, deduct: calc.eligibleDeductibleAmount };
-        }
-      }
-      return {
-        vat: Number(item.reclaimableInputVat || 0),
-        deduct: Number(item.eligibleDeductibleAmount || 0)
-      };
-    }
-
     function renderTable() {
       const filter = document.getElementById("ledgerFilter").value;
       const list = filter === "ALL" ? allExpenses : allExpenses.filter(item => item.taxLedger === filter);
       let sumGross = 0, sumVat = 0, sumDeduct = 0, sumAssets = 0;
       list.forEach(item => {
-        const norm = normalizeDeductibleDisplay(item);
-        sumGross += Number(item.grossPaid || 0);
-        sumVat += norm.vat;
-        sumDeduct += norm.deduct;
-        if (item.assetType === "Capital Asset") sumAssets += Number(item.netExpense || 0);
+        const gross = Number(item.grossPaid || 0);
+        const vat = Number(item.reclaimableInputVat || 0);
+        sumGross += gross;
+        sumVat += vat;
+        sumDeduct += gross;
+        if (item.assetType === "Capital Asset") sumAssets += gross;
       });
       document.getElementById("kpiGross").innerText = formatExpenseMoney(sumGross);
       document.getElementById("kpiVat").innerText = formatExpenseMoney(sumVat);
@@ -943,21 +840,13 @@
       }
 
       tbody.innerHTML = list.map(item => {
-        const norm = normalizeDeductibleDisplay(item);
         const orgVal = item.orgNr || item.taxId || "";
-        const fxSub = (item.originalAmount && item.originalCurrency && item.grossPaid > 0)
-          ? `<div class="fx-sub">Orig: ${Number(item.originalAmount).toFixed(2)} ${escapeHtml(item.originalCurrency)} (@ ${(Number(item.grossPaid) / Number(item.originalAmount)).toFixed(4)})</div>`
-          : "";
-        const isPartial = (item.taxDeductibility || "").toLowerCase() === "partially deductible";
-        const customPct = getCustomRatioMap()[item.id];
-        const deductLabel = isPartial ? `${item.taxDeductibility} (${customPct !== undefined ? customPct : 50}%)` : item.taxDeductibility;
+        const gross = Number(item.grossPaid || 0);
+        const vat = Number(item.reclaimableInputVat || 0);
 
         return `
         <tr>
-          <td>
-            <strong>${escapeHtml(item.transactionName)}</strong>
-            ${fxSub}
-          </td>
+          <td><strong>${escapeHtml(item.transactionName)}</strong></td>
           <td style="white-space:nowrap; font-size:12px; color:var(--muted);">${escapeHtml(orgVal || "-")}</td>
           <td style="white-space:nowrap;">${escapeHtml(item.invoiceDate || "-")}</td>
           <td><button class="btn btn-sm" onclick="viewReceipt('${escapeHtml(item.id)}')">📄 View</button></td>
@@ -965,12 +854,12 @@
             <div>${escapeHtml(item.expenseCategory)}</div>
             <span class="badge">${escapeHtml(item.assetType)}</span>
           </td>
-          <td>${formatExpenseMoney(item.grossPaid || 0)}</td>
+          <td>${formatExpenseMoney(gross)}</td>
           <td>${Math.round((item.inputVatRate || 0) * 100)}%</td>
-          <td>${formatExpenseMoney(item.netExpense || 0)}</td>
-          <td>${escapeHtml(deductLabel)}</td>
-          <td style="color:var(--success); font-weight:600;">${formatExpenseMoney(norm.vat)}</td>
-          <td style="color:var(--primary); font-weight:600;">${formatExpenseMoney(norm.deduct)}</td>
+          <td>${formatExpenseMoney(gross)}</td>
+          <td>${escapeHtml(item.taxDeductibility || "Fully Deductible")}</td>
+          <td style="color:var(--success); font-weight:600;">${formatExpenseMoney(vat)}</td>
+          <td style="color:var(--primary); font-weight:600;">${formatExpenseMoney(gross)}</td>
           <td>${escapeHtml(item.taxLedger || "2026")}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-sm" onclick="openEditExpenseForm('${escapeHtml(item.id)}')">Edit</button>
@@ -989,22 +878,23 @@
         alert("No expense records available to export for the selected ledger.");
         return;
       }
-      const headers = ["Merchant / Transaction", "Org.nr", "Invoice Date", "Category", "Asset Type", "Gross EUR", "VAT %", "Net EUR", "Deductibility", "Reclaimable VAT EUR", "Deductible Amount EUR", "Tax Ledger"];
+      const headers = ["Merchant / Transaction", "Org.nr", "Invoice Date", "Category", "Asset Type", "Gross Paid", "VAT %", "Amount", "Deductibility", "VAT Amount", "Recorded Amount", "Tax Ledger"];
       const rows = list.map(item => {
-        const norm = normalizeDeductibleDisplay(item);
         const orgVal = item.orgNr || item.taxId || "";
+        const gross = Number(item.grossPaid || 0);
+        const vat = Number(item.reclaimableInputVat || 0);
         return [
           `"${String(item.transactionName || "").replace(/"/g, '""')}"`,
           `"${String(orgVal).replace(/"/g, '""')}"`,
           item.invoiceDate || "",
           `"${String(item.expenseCategory || "").replace(/"/g, '""')}"`,
           `"${String(item.assetType || "").replace(/"/g, '""')}"`,
-          Number(item.grossPaid || 0).toFixed(2),
+          gross.toFixed(2),
           `${Math.round((item.inputVatRate || 0) * 100)}%`,
-          Number(item.netExpense || 0).toFixed(2),
+          gross.toFixed(2),
           `"${String(item.taxDeductibility || "").replace(/"/g, '""')}"`,
-          norm.vat.toFixed(2),
-          norm.deduct.toFixed(2),
+          vat.toFixed(2),
+          gross.toFixed(2),
           item.taxLedger || "2026"
         ].join(",");
       });
@@ -1032,9 +922,7 @@
 
       try {
         const taxDeductibility = document.getElementById("taxDeductibility").value;
-        const deductRatio = taxDeductibility === "Non-deductible"
-          ? 0
-          : (taxDeductibility === "Partially Deductible" ? (parseFloat(document.getElementById("deductRatio").value) || 0) : 100);
+        const deductRatio = parseFloat(document.getElementById("deductRatio").value) || 100;
 
         const basePayload = {
           id: editId || undefined,
@@ -1051,8 +939,6 @@
           taxLedger: document.getElementById("taxLedger").value.trim() || "2026",
           receiptBase64: currentReceiptBase64,
           receiptName: currentReceiptName,
-          originalAmount: lastOcrMeta && lastOcrMeta.converted ? lastOcrMeta.originalAmount : undefined,
-          originalCurrency: lastOcrMeta && lastOcrMeta.converted ? lastOcrMeta.currency : undefined,
         };
 
         if (!editId && isMultiVatMode) {
@@ -1063,7 +949,7 @@
             receiptName: currentReceiptName,
           });
           if (!splitPayloads.length) {
-            throw new Error("Please enter a valid gross amount (> 0) in at least one split row.");
+            throw new Error("Please enter a valid amount (> 0) in at least one split row.");
           }
           for (const p of splitPayloads) {
             const res = await authedWorkerCFetch("/api/expenses", {
@@ -1072,13 +958,10 @@
             });
             const json = await res.json();
             if (!json.success) throw new Error(json.error);
-            if (p.taxDeductibility === "Partially Deductible" && json.data?.id) {
-              saveCustomRatio(json.data.id, p.deductRatio);
-            }
           }
         } else {
           if (isNaN(basePayload.grossPaid) || basePayload.grossPaid <= 0) {
-            throw new Error("Please enter a valid gross amount (> 0).");
+            throw new Error("Please enter a valid amount (> 0).");
           }
           const res = await authedWorkerCFetch("/api/expenses", {
             method: editId ? "PUT" : "POST",
@@ -1086,10 +969,6 @@
           });
           const json = await res.json();
           if (!json.success) throw new Error(json.error);
-          const savedId = json.data?.id || editId;
-          if (taxDeductibility === "Partially Deductible" && savedId) {
-            saveCustomRatio(savedId, deductRatio);
-          }
         }
 
         document.getElementById("transactionName").value = "";
