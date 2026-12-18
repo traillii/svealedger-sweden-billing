@@ -60,16 +60,20 @@ tailwind.config = {
     width: 100%;
     padding: 13px 16px !important;
     border: 1px solid #E2E5E9;
-    border-radius: 14px;
+    border-radius: 14px !important;
     font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px !important;
     font-weight: 400;
     line-height: 1.45;
-    background: #FFFFFF;
+    background-color: #FFFFFF;
     color: #1F2329;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.03);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
   }
-  input:hover, select:hover, textarea:hover { border-color: #C8CDD5; }
+  input:hover, select:hover, textarea:hover {
+    border-color: #C8CDD5;
+    background-color: #FBFCFE;
+  }
   input:focus, select:focus, textarea:focus {
     outline: none;
     border-color: #1A73E8;
@@ -144,15 +148,44 @@ tailwind.config = {
       font-size: 15px;
     }
   }
+  /* 下拉框：去掉原生直角外观，箭头内收并留出呼吸感 */
   select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 44px !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233C4043' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 16px center;
-  background-size: 16px 16px;
-}
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+    padding-right: 48px !important;
+    border-radius: 14px !important;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%235F6368' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+      radial-gradient(circle at center, #F1F5F9 0 13px, transparent 14px);
+    background-repeat: no-repeat, no-repeat;
+    background-position: right 19px center, right 9px center;
+    background-size: 15px 15px, 28px 28px;
+  }
+  select:hover {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%231A73E8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+      radial-gradient(circle at center, #E8F0FE 0 13px, transparent 14px);
+  }
+  select:focus {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%231A73E8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+      radial-gradient(circle at center, #E8F0FE 0 13px, transparent 14px);
+  }
+  select::-ms-expand { display: none; }
+
+  /* 整体柔和化：卡片、按钮与日期图标 */
+  .card { border-radius: 22px; }
+  button { transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease; }
+  input[type="date"] { padding-right: 14px !important; }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    margin-left: 10px;
+    padding: 4px;
+    border-radius: 8px;
+    background-color: #F1F5F9;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator:hover { background-color: #E8F0FE; }
 </style>
 </head>
 <body class="antialiased">
