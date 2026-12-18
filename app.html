@@ -412,11 +412,16 @@ tailwind.config = {
       <input id="cliEmail" type="email" placeholder="billing@client.com">
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required class="uppercase"></div>
+        <div><label for="cliCountry">Country</label><select id="cliCountry" required><option value="SE">Sweden (SE)</option><option value="DE" selected>Germany (DE)</option><option value="GB">United Kingdom (GB)</option><option value="US">United States (US)</option><option value="NL">Netherlands (NL)</option><option value="DK">Denmark (DK)</option><option value="NO">Norway (NO)</option><option value="FI">Finland (FI)</option><option value="FR">France (FR)</option><option value="ES">Spain (ES)</option><option value="IT">Italy (IT)</option><option value="PL">Poland (PL)</option><option value="BE">Belgium (BE)</option><option value="CH">Switzerland (CH)</option><option value="AT">Austria (AT)</option><option value="IE">Ireland (IE)</option><option value="CA">Canada (CA)</option><option value="AL">Albania (AL)</option><option value="AD">Andorra (AD)</option><option value="BY">Belarus (BY)</option><option value="BA">Bosnia and Herzegovina (BA)</option><option value="BG">Bulgaria (BG)</option><option value="HR">Croatia (HR)</option><option value="CY">Cyprus (CY)</option><option value="CZ">Czechia (CZ)</option><option value="EE">Estonia (EE)</option><option value="GR">Greece (GR)</option><option value="HU">Hungary (HU)</option><option value="IS">Iceland (IS)</option><option value="XK">Kosovo (XK)</option><option value="LV">Latvia (LV)</option><option value="LI">Liechtenstein (LI)</option><option value="LT">Lithuania (LT)</option><option value="LU">Luxembourg (LU)</option><option value="MT">Malta (MT)</option><option value="MD">Moldova (MD)</option><option value="MC">Monaco (MC)</option><option value="ME">Montenegro (ME)</option><option value="MK">North Macedonia (MK)</option><option value="PT">Portugal (PT)</option><option value="RO">Romania (RO)</option><option value="RU">Russia (RU)</option><option value="SM">San Marino (SM)</option><option value="RS">Serbia (RS)</option><option value="SK">Slovakia (SK)</option><option value="SI">Slovenia (SI)</option><option value="UA">Ukraine (UA)</option><option value="VA">Vatican City (VA)</option><option value="__other">Other country — enter code…</option></select></div>
         <div><label for="cliType">Type</label>
           <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
         <div><label for="cliCurrency">Currency</label>
           <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
+      </div>
+
+      <div id="cliCountryCustomWrap" class="hidden">
+        <label for="cliCountryCustom">Country code (2 letters, e.g. AU)</label>
+        <input id="cliCountryCustom" maxlength="2" pattern="[A-Za-z]{2}" placeholder="AU" class="uppercase" autocomplete="off">
       </div>
 
       <label for="cliVat">VAT ID (for EU reverse charge)</label>
@@ -619,19 +624,35 @@ async function loadInvoices() {
     }));
 }
 
+
+function cliCountryValue() {
+  const sel = document.getElementById('cliCountry');
+  if (sel.value !== '__other') return sel.value;
+  return document.getElementById('cliCountryCustom').value.trim().toUpperCase();
+}
+document.getElementById('cliCountry').addEventListener('change', () => {
+  const isOther = document.getElementById('cliCountry').value === '__other';
+  document.getElementById('cliCountryCustomWrap').classList.toggle('hidden', !isOther);
+  const input = document.getElementById('cliCountryCustom');
+  input.required = isOther;
+  if (isOther) input.focus();
+});
+
 document.getElementById('clientForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     await api('/api/clients', { method: 'POST', body: JSON.stringify({
       name: document.getElementById('cliName').value,
       email: document.getElementById('cliEmail').value,
-      country: document.getElementById('cliCountry').value,
+      country: cliCountryValue(),
       client_type: document.getElementById('cliType').value,
       currency: document.getElementById('cliCurrency').value,
       vat_id: document.getElementById('cliVat').value
     })});
     e.target.reset();
     document.getElementById('cliCountry').value = 'DE';
+    document.getElementById('cliCountryCustom').value = '';
+    document.getElementById('cliCountryCustomWrap').classList.add('hidden');
     showMessage('Client added.');
     await refresh();
   } catch (err) { showMessage(err.message, false); }
@@ -777,4 +798,3 @@ refresh().catch(e => showMessage(e.message, false));
 </script>
 </body>
 </html>
-
