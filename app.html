@@ -54,12 +54,16 @@ tailwind.config = {
     letter-spacing: -0.02em;
   }
   .tabular { font-variant-numeric: tabular-nums; }
+
   input, select, textarea {
     width: 100%;
-    padding: 10px 12px;
+    padding: 12px 15px;
     border: 1px solid #E2E5E9;
-    border-radius: 10px;
+    border-radius: 12px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
+    font-weight: 400;
+    line-height: 1.45;
     background: #FFFFFF;
     color: #1F2329;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -70,13 +74,38 @@ tailwind.config = {
     border-color: #1A73E8;
     box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
+
+  /* 统一日期框内部各段落字号与间距 */
+  input[type="date"]::-webkit-datetime-edit,
+  input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  input[type="date"]::-webkit-datetime-edit-text,
+  input[type="date"]::-webkit-datetime-edit-month-field,
+  input[type="date"]::-webkit-datetime-edit-day-field,
+  input[type="date"]::-webkit-datetime-edit-year-field {
+    font-size: 14px;
+    font-weight: 400;
+    padding: 0 1px;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    margin-left: 6px;
+    cursor: pointer;
+    opacity: 0.72;
+  }
+
+  input::placeholder, textarea::placeholder {
+    font-size: 14px;
+    font-weight: 400;
+    color: #9AA0A6;
+  }
+
   label {
     display: block;
     font-size: 12.5px;
     font-weight: 600;
     color: #3C4043;
-    margin: 14px 0 6px;
+    margin: 16px 0 7px;
   }
+
   .card {
     background: #FFFFFF;
     border: 1px solid #E5E7EB;
@@ -90,30 +119,32 @@ tailwind.config = {
     border-color: #CBD5E1;
     box-shadow: 0 4px 12px rgba(16, 24, 40, 0.05);
   }
-  input, select, textarea {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-}
 
-/* 統一日期輸入框內部年/月/日與斜線的字體大小與字重 */
-input[type="date"]::-webkit-datetime-edit,
-input[type="date"]::-webkit-datetime-edit-fields-wrapper,
-input[type="date"]::-webkit-datetime-edit-text,
-input[type="date"]::-webkit-datetime-edit-month-field,
-input[type="date"]::-webkit-datetime-edit-day-field,
-input[type="date"]::-webkit-datetime-edit-year-field {
-font-size: 14px;
-font-weight: 400;
-}
-
-/* 讓 placeholder 保持一致的 14px 字級 */
-input::placeholder, textarea::placeholder {
-  font-size: 14px;
-  font-weight: 400;
-  color: #9AA0A6;
-}
+  /* 手机端优化 */
+  @media (max-width: 639px) {
+    .card {
+      padding: 18px !important;
+      border-radius: 16px;
+    }
+    input, select, textarea {
+      padding: 13px 15px;
+      font-size: 15px;
+      border-radius: 12px;
+    }
+    input[type="date"]::-webkit-datetime-edit,
+    input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+    input[type="date"]::-webkit-datetime-edit-text,
+    input[type="date"]::-webkit-datetime-edit-month-field,
+    input[type="date"]::-webkit-datetime-edit-day-field,
+    input[type="date"]::-webkit-datetime-edit-year-field,
+    input::placeholder, textarea::placeholder {
+      font-size: 15px;
+    }
+    label {
+      margin: 15px 0 7px;
+      font-size: 13px;
+    }
+  }
 </style>
 </head>
 <body class="antialiased">
@@ -239,7 +270,8 @@ input::placeholder, textarea::placeholder {
       <label for="invDescription">Description</label>
       <input id="invDescription" placeholder="Consulting services, December">
 
-      <div class="grid grid-cols-2 gap-3">
+      <!-- New invoice 内双列区块 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label for="invAmount">Amount excl. VAT</label>
           <input id="invAmount" type="number" step="0.01" min="0" required placeholder="4000" class="tabular">
@@ -249,13 +281,8 @@ input::placeholder, textarea::placeholder {
           <select id="invCurrency"><option>SEK</option><option>EUR</option><option>USD</option></select>
         </div>
       </div>
-
-      <div id="fxRow" class="hidden">
-        <label for="invFx">Exchange rate (SEK per 1 <span id="fxCurrency">EUR</span>)</label>
-        <input id="invFx" type="number" step="0.0001" min="0" placeholder="11.35" class="tabular">
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div><label for="invIssue">Issue date</label><input id="invIssue" type="date" required></div>
         <div><label for="invDue">Due date</label><input id="invDue" type="date"></div>
       </div>
@@ -290,13 +317,14 @@ input::placeholder, textarea::placeholder {
       <label for="cliEmail">Email</label>
       <input id="cliEmail" type="email" placeholder="billing@client.com">
 
-      <div class="grid grid-cols-3 gap-3">
-        <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required class="uppercase"></div>
-        <div><label for="cliType">Type</label>
-          <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
-        <div><label for="cliCurrency">Currency</label>
-          <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
-      </div>
+  <!-- New client 内三列区块 -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+    <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required class="uppercase"></div>
+    <div><label for="cliType">Type</label>
+      <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
+    <div><label for="cliCurrency">Currency</label>
+      <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
+  </div>
 
       <label for="cliVat">VAT ID (for EU reverse charge)</label>
       <input id="cliVat" placeholder="DE123456789">
