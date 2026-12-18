@@ -90,6 +90,31 @@ tailwind.config = {
     border-color: #CBD5E1;
     box-shadow: 0 4px 12px rgba(16, 24, 40, 0.05);
   }
+  input, select, textarea {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* 統一日期輸入框內部年/月/日與斜線的字體大小與字重 */
+input[type="date"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input[type="date"]::-webkit-datetime-edit-text,
+input[type="date"]::-webkit-datetime-edit-month-field,
+input[type="date"]::-webkit-datetime-edit-day-field,
+input[type="date"]::-webkit-datetime-edit-year-field {
+  font-size: 14px;
+  font-weight: 400;
+  padding: 0;
+}
+
+/* 讓 placeholder 保持一致的 14px 字級 */
+input::placeholder, textarea::placeholder {
+  font-size: 14px;
+  font-weight: 400;
+  color: #9AA0A6;
+}
 </style>
 </head>
 <body class="antialiased">
