@@ -85,7 +85,7 @@ tailwind.config = {
     font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     font-weight: 400;
-    padding: 5 1px;
+    padding: 0 1px;
   }
   input[type="date"]::-webkit-calendar-picker-indicator {
     margin-left: 6px;
@@ -107,6 +107,17 @@ tailwind.config = {
     color: #3C4043;
     margin: 16px 0 7px;
   }
+button, input, optgroup, select, textarea {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+}
+
 
   .card {
     background: #FFFFFF;
@@ -132,6 +143,7 @@ tailwind.config = {
       padding: 13px 15px;
       font-size: 15px;
       border-radius: 12px;
+      
     }
     input[type="date"]::-webkit-datetime-edit,
     input[type="date"]::-webkit-datetime-edit-fields-wrapper,
