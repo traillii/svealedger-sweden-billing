@@ -6,127 +6,287 @@
 <title>SveaLedger Workspace</title>
 <meta name="robots" content="noindex, nofollow">
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script>
-tailwind.config = { theme: { extend: {
-  colors: { gBlue:'#1A73E8', gBlueHover:'#1557B0', gBlueTint:'#E8F0FE', gText:'#202124',
-            gSubtext:'#5F6368', gBorder:'#DADCE0', gSurface:'#F8F9FA',
-            gGreen:'#1E8E3E', gGreenTint:'#E6F4EA', gRed:'#C5221F' },
-  fontFamily: { sans:['"Plus Jakarta Sans"','Inter','sans-serif'], body:['Inter','sans-serif'] }
-}}};
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        gBlue: '#1A73E8',
+        gBlueHover: '#1557B0',
+        gBlueTint: '#E8F0FE',
+        gText: '#1F2329',
+        gSubtext: '#5F6368',
+        gBorder: '#E5E7EB',
+        gSurface: '#F6F8FB',
+        gGreen: '#1E8E3E',
+        gGreenTint: '#E6F4EA',
+        gRed: '#C5221F',
+        gRedTint: '#FCE8E6',
+        gAmber: '#B06000',
+        gAmberTint: '#FEF7E0'
+      },
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        body: ['Inter', '-apple-system', 'sans-serif']
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(16,24,40,0.04), 0 1px 3px rgba(16,24,40,0.03)',
+        cardHover: '0 4px 12px rgba(16,24,40,0.06), 0 1px 2px rgba(16,24,40,0.04)',
+        pill: '0 1px 2px rgba(16,24,40,0.06)'
+      }
+    }
+  }
+};
 </script>
-<style>body{font-family:Inter,-apple-system,sans-serif;color:#202124;background:#F8F9FA}
-h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif}
-input,select,textarea{width:100%;padding:10px 12px;border:1px solid #DADCE0;border-radius:10px;font-size:14px;background:#fff}
-input:focus,select:focus,textarea:focus{outline:2px solid #1A73E8;border-color:transparent}
-label{display:block;font-size:13px;font-weight:500;margin:14px 0 5px}</style>
+<style>
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1F2329;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(26, 115, 232, 0.055), transparent 36%),
+      radial-gradient(circle at 88% 4%, rgba(30, 142, 62, 0.04), transparent 32%),
+      #F6F8FB;
+    min-height: 100vh;
+  }
+  h1, h2, h3 {
+    font-family: "Plus Jakarta Sans", Inter, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #E2E5E9;
+    border-radius: 10px;
+    font-size: 14px;
+    background: #FFFFFF;
+    color: #1F2329;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:hover, select:hover, textarea:hover { border-color: #C8CDD5; }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #1A73E8;
+    box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
+  }
+  label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #3C4043;
+    margin: 14px 0 6px;
+  }
+  .card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  }
+  .item-row {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .item-row:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.05);
+  }
+</style>
 </head>
 <body class="antialiased">
-<header class="bg-white border-b border-gBorder sticky top-0 z-30">
-  <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <span class="font-sans text-lg font-semibold">SveaLedger</span>
-      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gGreenTint text-gGreen">Public Beta</span>
+
+<!-- Sticky Glass Header -->
+<header class="bg-white/85 backdrop-blur-md border-b border-gBorder sticky top-0 z-30">
+  <div class="max-w-6xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gBlue flex items-center justify-center shadow-sm shrink-0">
+        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16M4 12h10M4 17h14"/>
+        </svg>
+      </div>
+      <span class="font-sans text-[17px] font-bold tracking-tight text-gText truncate">SveaLedger</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gGreenTint text-gGreen border border-gGreen/15 shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-gGreen"></span>
+        Public Beta
+      </span>
     </div>
-    <div class="flex items-center gap-4 text-sm">
-      <span id="userEmail" class="text-gSubtext hidden sm:block"></span>
-      <a href="dashboard.html" class="text-gSubtext hover:text-gBlue font-medium">Classic dashboard</a>
-      <button id="signOutBtn" class="text-gBlue font-medium">Sign out</button>
+
+    <div class="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
+      <span id="userEmail" class="hidden md:inline-flex items-center px-3 py-1 rounded-full bg-gSurface border border-gBorder text-xs font-medium text-gSubtext max-w-[220px] truncate"></span>
+      <a href="dashboard.html" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-gSubtext hover:text-gText hover:bg-gSurface transition">
+        Classic dashboard
+      </a>
+      <button id="signOutBtn" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-gBlue bg-gBlueTint/60 hover:bg-gBlueTint transition">
+        Sign out
+      </button>
     </div>
   </div>
 </header>
 
-<main class="max-w-6xl mx-auto px-6 py-8">
-  <div id="message" class="hidden mb-5 px-4 py-3 rounded-xl text-sm"></div>
-
-  <!-- Tax reserve summary -->
-  <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-    <div class="bg-white border border-gBorder rounded-2xl p-5">
-      <div class="text-xs text-gSubtext">Safe to spend (est.)</div>
-      <div id="sumSafe" class="font-sans text-2xl font-semibold mt-1">–</div>
-      <div class="text-xs text-gSubtext mt-1">After VAT + tax reserve</div>
-    </div>
-    <div class="bg-white border border-gBorder rounded-2xl p-5">
-      <div class="text-xs text-gSubtext">Set aside for tax</div>
-      <div id="sumReserve" class="font-sans text-2xl font-semibold mt-1 text-gBlue">–</div>
-      <div id="sumReserveDetail" class="text-xs text-gSubtext mt-1">VAT + preliminary tax</div>
-    </div>
-    <div class="bg-white border border-gBorder rounded-2xl p-5">
-      <div class="text-xs text-gSubtext">Paid income (excl. VAT)</div>
-      <div id="sumPaid" class="font-sans text-2xl font-semibold mt-1">–</div>
-      <div id="sumCounts" class="text-xs text-gSubtext mt-1"></div>
-    </div>
-    <div class="bg-white border border-gBorder rounded-2xl p-5">
-      <div class="text-xs text-gSubtext">Outstanding</div>
-      <div id="sumOutstanding" class="font-sans text-2xl font-semibold mt-1">–</div>
-      <div class="text-xs text-gSubtext mt-1">Sent, not yet paid</div>
-    </div>
-  </section>
-
-  <div class="flex items-center gap-3 mb-6">
-    <button data-tab="invoices" class="tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-gBlue text-white">Invoices</button>
-    <button data-tab="clients" class="tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-white border border-gBorder text-gSubtext">Clients</button>
-    <div class="ml-auto flex items-center gap-2 text-sm text-gSubtext">
-      <label for="reserveRate" class="!mt-0">Tax reserve %</label>
-      <input id="reserveRate" type="number" min="0" max="80" value="30" class="!w-20">
+<main class="max-w-6xl mx-auto px-5 sm:px-6 py-8">
+  <!-- Subtle Page Intro -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+    <div>
+      <h1 class="font-sans text-2xl font-bold text-gText">Workspace</h1>
+      <p class="text-sm text-gSubtext mt-0.5">Track Swedish/EU invoices, client VAT rules, and tax reserves in real time.</p>
     </div>
   </div>
 
-  <!-- Invoices -->
+  <!-- Toast / Message -->
+  <div id="message" class="hidden mb-6 px-4 py-3 rounded-xl text-sm font-medium border transition-all"></div>
+
+  <!-- Tax Reserve Summary KPI Grid -->
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="card p-5 relative overflow-hidden">
+      <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gGreen to-emerald-400"></div>
+      <div class="flex items-center justify-between">
+        <div class="text-xs font-semibold uppercase tracking-wide text-gSubtext">Safe to spend</div>
+        <span class="w-8 h-8 rounded-lg bg-gGreenTint text-gGreen flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </span>
+      </div>
+      <div id="sumSafe" class="font-sans text-2xl font-bold text-gText mt-3 tabular">–</div>
+      <div class="text-xs text-gSubtext mt-1.5">Est. after VAT + tax reserve</div>
+    </div>
+
+    <div class="card p-5 relative overflow-hidden">
+      <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gBlue to-sky-400"></div>
+      <div class="flex items-center justify-between">
+        <div class="text-xs font-semibold uppercase tracking-wide text-gSubtext">Set aside for tax</div>
+        <span class="w-8 h-8 rounded-lg bg-gBlueTint text-gBlue flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+      </div>
+      <div id="sumReserve" class="font-sans text-2xl font-bold text-gBlue mt-3 tabular">–</div>
+      <div id="sumReserveDetail" class="text-xs text-gSubtext mt-1.5 leading-relaxed">VAT + preliminary tax</div>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <div class="text-xs font-semibold uppercase tracking-wide text-gSubtext">Paid income</div>
+        <span class="w-8 h-8 rounded-lg bg-gSurface text-gSubtext flex items-center justify-center border border-gBorder">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+      </div>
+      <div id="sumPaid" class="font-sans text-2xl font-bold text-gText mt-3 tabular">–</div>
+      <div id="sumCounts" class="text-xs text-gSubtext mt-1.5">Excl. VAT</div>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between">
+        <div class="text-xs font-semibold uppercase tracking-wide text-gSubtext">Outstanding</div>
+        <span class="w-8 h-8 rounded-lg bg-gAmberTint text-gAmber flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+      </div>
+      <div id="sumOutstanding" class="font-sans text-2xl font-bold text-gText mt-3 tabular">–</div>
+      <div class="text-xs text-gSubtext mt-1.5">Sent, not yet paid</div>
+    </div>
+  </section>
+
+  <!-- Segmented Tab Bar + Reserve Rate -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="inline-flex p-1 rounded-full bg-white border border-gBorder shadow-sm">
+      <button data-tab="invoices" class="tab-btn px-5 py-2 rounded-full text-sm font-semibold bg-gBlue text-white shadow-pill transition">Invoices</button>
+      <button data-tab="clients" class="tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition">Clients</button>
+    </div>
+
+    <div class="inline-flex items-center gap-2.5 bg-white border border-gBorder rounded-full pl-4 pr-2 py-1.5 shadow-sm">
+      <label for="reserveRate" class="!m-0 text-xs font-semibold text-gSubtext">Tax reserve</label>
+      <div class="flex items-center gap-1">
+        <input id="reserveRate" type="number" min="0" max="80" value="30" class="!w-16 !py-1 !px-2.5 !rounded-full !text-center !text-sm !font-semibold tabular !bg-gSurface !border-gBorder">
+        <span class="text-xs font-semibold text-gSubtext pr-1.5">%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoices View -->
   <section id="tab-invoices" class="grid lg:grid-cols-5 gap-6 items-start">
-    <form id="invoiceForm" class="lg:col-span-2 bg-white border border-gBorder rounded-2xl p-6">
-      <h2 class="font-sans text-lg font-semibold">New invoice</h2>
+    <form id="invoiceForm" class="lg:col-span-2 card p-6">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="font-sans text-lg font-bold text-gText">New invoice</h2>
+        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gBlueTint text-gBlue">Auto VAT</span>
+      </div>
+      <p class="text-xs text-gSubtext mb-2">Select a client to preview the applicable VAT rule.</p>
+
       <label for="invClient">Client</label>
       <select id="invClient" required></select>
-      <div id="vatHint" class="text-xs text-gSubtext mt-2"></div>
+      <div id="vatHint" class="hidden mt-2.5 px-3 py-2 rounded-lg bg-gBlueTint/60 border border-gBlue/15 text-xs text-gBlue leading-relaxed"></div>
+
       <label for="invDescription">Description</label>
       <input id="invDescription" placeholder="Consulting services, December">
+
       <div class="grid grid-cols-2 gap-3">
-        <div><label for="invAmount">Amount excl. VAT</label>
-        <input id="invAmount" type="number" step="0.01" min="0" required placeholder="4000"></div>
-        <div><label for="invCurrency">Currency</label>
-        <select id="invCurrency"><option>SEK</option><option>EUR</option><option>USD</option></select></div>
+        <div>
+          <label for="invAmount">Amount excl. VAT</label>
+          <input id="invAmount" type="number" step="0.01" min="0" required placeholder="4000" class="tabular">
+        </div>
+        <div>
+          <label for="invCurrency">Currency</label>
+          <select id="invCurrency"><option>SEK</option><option>EUR</option><option>USD</option></select>
+        </div>
       </div>
+
       <div id="fxRow" class="hidden">
         <label for="invFx">Exchange rate (SEK per 1 <span id="fxCurrency">EUR</span>)</label>
-        <input id="invFx" type="number" step="0.0001" min="0" placeholder="11.35">
+        <input id="invFx" type="number" step="0.0001" min="0" placeholder="11.35" class="tabular">
       </div>
+
       <div class="grid grid-cols-2 gap-3">
         <div><label for="invIssue">Issue date</label><input id="invIssue" type="date" required></div>
         <div><label for="invDue">Due date</label><input id="invDue" type="date"></div>
       </div>
+
       <label for="invStatus">Status</label>
       <select id="invStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select>
-      <button class="w-full mt-5 py-3 rounded-full bg-gBlue text-white text-sm font-medium hover:bg-gBlueHover">Create invoice</button>
-      <p class="text-xs text-gSubtext mt-3">VAT treatment is resolved from the client's country, type and VAT ID. This is bookkeeping assistance, not tax advice.</p>
+
+      <button class="w-full mt-6 py-3 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">
+        Create invoice
+      </button>
+      <p class="text-[11.5px] text-gSubtext mt-3.5 leading-relaxed">VAT treatment is resolved from the client's country, type and VAT ID. This is bookkeeping assistance, not tax advice.</p>
     </form>
-    <div class="lg:col-span-3 bg-white border border-gBorder rounded-2xl p-6">
-      <h2 class="font-sans text-lg font-semibold mb-4">Invoices</h2>
+
+    <div class="lg:col-span-3 card p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-sans text-lg font-bold text-gText">Invoices</h2>
+        <span id="invoiceCountBadge" class="text-xs font-medium text-gSubtext bg-gSurface border border-gBorder px-2.5 py-0.5 rounded-full">0 total</span>
+      </div>
       <div id="invoiceList" class="space-y-3"></div>
     </div>
   </section>
 
-  <!-- Clients -->
+  <!-- Clients View -->
   <section id="tab-clients" class="hidden grid lg:grid-cols-5 gap-6 items-start">
-    <form id="clientForm" class="lg:col-span-2 bg-white border border-gBorder rounded-2xl p-6">
-      <h2 class="font-sans text-lg font-semibold">New client</h2>
+    <form id="clientForm" class="lg:col-span-2 card p-6">
+      <h2 class="font-sans text-lg font-bold text-gText mb-1">New client</h2>
+      <p class="text-xs text-gSubtext mb-2">Store client location and VAT details for reverse-charge rules.</p>
+
       <label for="cliName">Company / client name</label>
       <input id="cliName" required placeholder="Berlin SaaS GmbH">
+
       <label for="cliEmail">Email</label>
       <input id="cliEmail" type="email" placeholder="billing@client.com">
+
       <div class="grid grid-cols-3 gap-3">
-        <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required></div>
+        <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required class="uppercase"></div>
         <div><label for="cliType">Type</label>
           <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
         <div><label for="cliCurrency">Currency</label>
           <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
       </div>
+
       <label for="cliVat">VAT ID (for EU reverse charge)</label>
       <input id="cliVat" placeholder="DE123456789">
-      <button class="w-full mt-5 py-3 rounded-full bg-gBlue text-white text-sm font-medium hover:bg-gBlueHover">Add client</button>
+
+      <button class="w-full mt-6 py-3 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">
+        Add client
+      </button>
     </form>
-    <div class="lg:col-span-3 bg-white border border-gBorder rounded-2xl p-6">
-      <h2 class="font-sans text-lg font-semibold mb-4">Clients</h2>
+
+    <div class="lg:col-span-3 card p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-sans text-lg font-bold text-gText">Clients</h2>
+        <span id="clientCountBadge" class="text-xs font-medium text-gSubtext bg-gSurface border border-gBorder px-2.5 py-0.5 rounded-full">0 total</span>
+      </div>
       <div id="clientList" class="space-y-3"></div>
     </div>
   </section>
@@ -145,7 +305,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 
 function showMessage(text, ok = true) {
   const el = document.getElementById('message');
-  el.className = 'mb-5 px-4 py-3 rounded-xl text-sm ' + (ok ? 'bg-gGreenTint text-gGreen' : 'bg-red-50 text-gRed');
+  el.className = 'mb-6 px-4 py-3 rounded-xl text-sm font-medium border ' +
+    (ok ? 'bg-gGreenTint text-gGreen border-gGreen/20' : 'bg-gRedTint text-gRed border-gRed/20');
   el.textContent = text;
   setTimeout(() => el.classList.add('hidden'), 6000);
 }
@@ -169,8 +330,8 @@ document.getElementById('signOutBtn').addEventListener('click', signOut);
 
 document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tab-btn').forEach(b => b.className =
-    'tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-white border border-gBorder text-gSubtext');
-  btn.className = 'tab-btn px-5 py-2.5 rounded-full text-sm font-medium bg-gBlue text-white';
+    'tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition');
+  btn.className = 'tab-btn px-5 py-2 rounded-full text-sm font-semibold bg-gBlue text-white shadow-pill transition';
   document.getElementById('tab-invoices').classList.toggle('hidden', btn.dataset.tab !== 'invoices');
   document.getElementById('tab-clients').classList.toggle('hidden', btn.dataset.tab !== 'clients');
 }));
@@ -181,7 +342,7 @@ async function loadSummary() {
   document.getElementById('sumSafe').textContent = sek(summary.safe_to_spend_sek);
   document.getElementById('sumReserve').textContent = sek(summary.total_reserve_sek);
   document.getElementById('sumReserveDetail').textContent =
-    `VAT ${sek(summary.vat_collected_sek)} + preliminary tax ${sek(summary.preliminary_tax_reserve_sek)} (${summary.reserve_rate_percent}%)`;
+    `VAT ${sek(summary.vat_collected_sek)} + prelim. tax ${sek(summary.preliminary_tax_reserve_sek)} (${summary.reserve_rate_percent}%)`;
   document.getElementById('sumPaid').textContent = sek(summary.paid_ex_vat_sek);
   document.getElementById('sumCounts').textContent =
     `${summary.counts.paid} paid · ${summary.counts.sent} sent · ${summary.counts.draft} draft`;
@@ -193,9 +354,14 @@ function vatHint() {
   const sel = document.getElementById('invClient');
   const client = clients.find(c => c.id === Number(sel.value));
   const hint = document.getElementById('vatHint');
-  if (!client || !client.vat_preview) { hint.textContent = ''; return; }
+  if (!client || !client.vat_preview) {
+    hint.textContent = '';
+    hint.classList.add('hidden');
+    return;
+  }
   hint.textContent = `VAT: ${client.vat_preview.rate}% — ${client.vat_preview.note}` +
     (client.vat_preview.warning ? ' ' + client.vat_preview.warning : '');
+  hint.classList.remove('hidden');
   document.getElementById('invCurrency').value = client.currency;
   toggleFx();
 }
@@ -210,21 +376,32 @@ document.getElementById('invCurrency').addEventListener('change', toggleFx);
 async function loadClients() {
   const data = await api('/api/clients');
   clients = data.clients;
+  document.getElementById('clientCountBadge').textContent = `${clients.length} total`;
   const sel = document.getElementById('invClient');
   sel.innerHTML = clients.length
     ? clients.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.country)})</option>`).join('')
     : '<option value="">Add a client first</option>';
   vatHint();
+
   document.getElementById('clientList').innerHTML = clients.length ? clients.map(c => `
-    <div class="flex items-center justify-between p-4 rounded-xl border border-gBorder">
-      <div>
-        <div class="font-medium text-sm">${esc(c.name)}</div>
-        <div class="text-xs text-gSubtext">${esc(c.country)} · ${esc(c.client_type)} · ${esc(c.currency)}${c.vat_id ? ' · VAT ' + esc(c.vat_id) : ''}</div>
-        <div class="text-xs text-gSubtext">${c.vat_preview ? esc(c.vat_preview.note) : ''}</div>
+    <div class="item-row flex items-center justify-between gap-4 p-4 rounded-xl border border-gBorder bg-white">
+      <div class="flex items-start gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-gBlueTint text-gBlue font-sans font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+          ${esc((c.name || '?').slice(0, 2).toUpperCase())}
+        </div>
+        <div class="min-w-0">
+          <div class="font-semibold text-sm text-gText truncate">${esc(c.name)}</div>
+          <div class="text-xs text-gSubtext mt-0.5">${esc(c.country)} · ${esc(c.client_type)} · ${esc(c.currency)}${c.vat_id ? ' · VAT ' + esc(c.vat_id) : ''}</div>
+          ${c.vat_preview ? `<div class="text-xs text-gBlue/90 mt-1">${esc(c.vat_preview.note)}</div>` : ''}
+        </div>
       </div>
-      <button data-delete-client="${c.id}" class="text-sm text-gRed">Delete</button>
+      <button data-delete-client="${c.id}" class="px-3 py-1.5 rounded-full text-xs font-medium text-gRed bg-gRedTint/70 hover:bg-gRedTint transition shrink-0">Delete</button>
     </div>`).join('')
-    : '<p class="text-sm text-gSubtext">No clients yet. Add your first client to create an invoice.</p>';
+    : `<div class="py-10 text-center rounded-xl border border-dashed border-gBorder bg-gSurface/50">
+         <div class="text-sm font-medium text-gText">No clients yet</div>
+         <div class="text-xs text-gSubtext mt-1">Add your first client on the left to start invoicing.</div>
+       </div>`;
+
   document.querySelectorAll('[data-delete-client]').forEach(btn =>
     btn.addEventListener('click', async () => {
       try { await api('/api/clients?id=' + btn.dataset.deleteClient, { method: 'DELETE' });
@@ -234,33 +411,54 @@ async function loadClients() {
 }
 
 const statusStyle = {
-  draft: 'bg-gSurface text-gSubtext', sent: 'bg-gBlueTint text-gBlue',
-  paid: 'bg-gGreenTint text-gGreen', overdue: 'bg-red-50 text-gRed'
+  draft:   { cls: 'bg-gSurface text-gSubtext border-gBorder', dot: 'bg-slate-400' },
+  sent:    { cls: 'bg-gBlueTint text-gBlue border-gBlue/20',  dot: 'bg-gBlue' },
+  paid:    { cls: 'bg-gGreenTint text-gGreen border-gGreen/20', dot: 'bg-gGreen' },
+  overdue: { cls: 'bg-gRedTint text-gRed border-gRed/20',     dot: 'bg-gRed' }
 };
+
 async function loadInvoices() {
   const data = await api('/api/invoices');
   const list = document.getElementById('invoiceList');
-  list.innerHTML = data.invoices.length ? data.invoices.map(inv => `
-    <div class="p-4 rounded-xl border border-gBorder">
-      <div class="flex items-center justify-between gap-3">
-        <div>
-          <div class="font-medium text-sm">${esc(inv.number)} · ${esc(inv.client_name)}</div>
-          <div class="text-xs text-gSubtext">${esc(inv.description || '')} ${inv.issue_date}${inv.due_date ? ' → due ' + inv.due_date : ''}</div>
-          <div class="text-xs text-gSubtext">${esc(inv.invoice_note || '')}</div>
+  document.getElementById('invoiceCountBadge').textContent = `${data.invoices.length} total`;
+
+  list.innerHTML = data.invoices.length ? data.invoices.map(inv => {
+    const st = statusStyle[inv.display_status] || statusStyle.draft;
+    return `
+    <div class="item-row p-4 rounded-xl border border-gBorder bg-white">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-sans font-bold text-sm text-gText">${esc(inv.number)}</span>
+            <span class="text-xs text-gSubtext">·</span>
+            <span class="font-medium text-sm text-gText truncate">${esc(inv.client_name)}</span>
+          </div>
+          <div class="text-xs text-gSubtext mt-1">${esc(inv.description || '—')} · ${inv.issue_date}${inv.due_date ? ' → due ' + inv.due_date : ''}</div>
+          ${inv.invoice_note ? `<div class="text-xs text-gSubtext mt-1 italic">${esc(inv.invoice_note)}</div>` : ''}
         </div>
         <div class="text-right shrink-0">
-          <div class="font-semibold text-sm">${money(inv.total, inv.currency)}</div>
-          <div class="text-xs text-gSubtext">${sek(inv.total_sek)} · VAT ${sek(inv.vat_sek)}</div>
-          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${statusStyle[inv.display_status]}">${inv.display_status}</span>
+          <div class="font-sans font-bold text-sm text-gText tabular">${money(inv.total, inv.currency)}</div>
+          <div class="text-[11.5px] text-gSubtext tabular mt-0.5">${sek(inv.total_sek)} · VAT ${sek(inv.vat_sek)}</div>
+          <span class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border capitalize ${st.cls}">
+            <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${inv.display_status}
+          </span>
         </div>
       </div>
-      <div class="flex gap-2 mt-3">
-        ${inv.status === 'draft' ? `<button data-status="sent" data-id="${inv.id}" class="px-3 py-1.5 rounded-full text-xs font-medium bg-gBlueTint text-gBlue">Mark sent</button>
-        <button data-delete-invoice="${inv.id}" class="px-3 py-1.5 rounded-full text-xs font-medium bg-red-50 text-gRed">Delete</button>` : ''}
-        ${inv.status === 'sent' ? `<button data-status="paid" data-id="${inv.id}" class="px-3 py-1.5 rounded-full text-xs font-medium bg-gGreenTint text-gGreen">Mark paid</button>` : ''}
-      </div>
-    </div>`).join('')
-    : '<p class="text-sm text-gSubtext">No invoices yet. Create your first invoice on the left.</p>';
+      ${(inv.status === 'draft' || inv.status === 'sent') ? `
+      <div class="flex items-center gap-2 mt-3.5 pt-3 border-t border-gBorder/70">
+        ${inv.status === 'draft' ? `
+          <button data-status="sent" data-id="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gBlueTint text-gBlue hover:bg-gBlue hover:text-white transition">Mark sent</button>
+          <button data-delete-invoice="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gRedTint/80 text-gRed hover:bg-gRed hover:text-white transition">Delete</button>` : ''}
+        ${inv.status === 'sent' ? `
+          <button data-status="paid" data-id="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gGreenTint text-gGreen hover:bg-gGreen hover:text-white transition">Mark paid</button>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('')
+    : `<div class="py-10 text-center rounded-xl border border-dashed border-gBorder bg-gSurface/50">
+         <div class="text-sm font-medium text-gText">No invoices yet</div>
+         <div class="text-xs text-gSubtext mt-1">Create your first invoice on the left to see tax reserves update.</div>
+       </div>`;
+
   list.querySelectorAll('[data-status]').forEach(btn =>
     btn.addEventListener('click', async () => {
       try { await api('/api/invoices?id=' + btn.dataset.id,
