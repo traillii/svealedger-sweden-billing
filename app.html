@@ -160,7 +160,7 @@ tailwind.config = {
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%235F6368' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
       radial-gradient(circle at center, #F1F5F9 0 13px, transparent 14px);
     background-repeat: no-repeat, no-repeat;
-    background-position: right 19px center, right 9px center;
+    background-position: right 19px center, right 12.5px center;
     background-size: 15px 15px, 28px 28px;
   }
   select:hover {
@@ -186,6 +186,55 @@ tailwind.config = {
     background-color: #F1F5F9;
   }
   input[type="date"]::-webkit-calendar-picker-indicator:hover { background-color: #E8F0FE; }
+
+  /* 自定义下拉：圆角菜单 + 灵动展开（原生 select 保留在 DOM 中同步值） */
+  .cs-wrap { position: relative; }
+  .cs-wrap.open { z-index: 50; }
+  .cs-native {
+    position: absolute !important; inset: 0; width: 100%; height: 100%;
+    opacity: 0; pointer-events: none; margin: 0;
+  }
+  .cs-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 10px 13px 16px; border: 1px solid #E2E5E9; border-radius: 14px;
+    background: #FFFFFF; color: #1F2329; font: 400 14px/1.45 Inter, -apple-system, sans-serif;
+    text-align: left; cursor: pointer; box-shadow: inset 0 1px 2px rgba(16,24,40,.03);
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+  }
+  .cs-btn:hover { border-color: #C8CDD5; background: #FBFCFE; }
+  .cs-btn:focus-visible, .cs-wrap.open .cs-btn {
+    outline: none; border-color: #1A73E8; box-shadow: 0 0 0 3px rgba(26,115,232,.14);
+  }
+  .cs-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-chevron {
+    flex: none; width: 28px; height: 28px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #F1F5F9; color: #5F6368;
+    transition: transform .22s cubic-bezier(.34,1.56,.64,1), background-color .15s ease, color .15s ease;
+  }
+  .cs-btn:hover .cs-chevron, .cs-wrap.open .cs-chevron { background: #E8F0FE; color: #1A73E8; }
+  .cs-wrap.open .cs-chevron { transform: rotate(180deg); }
+  .cs-menu {
+    position: absolute; left: 0; right: 0; top: calc(100% + 8px);
+    padding: 6px; border: 1px solid #E5E7EB; border-radius: 16px; background: #FFFFFF;
+    box-shadow: 0 12px 32px rgba(16,24,40,.13), 0 2px 8px rgba(16,24,40,.06);
+    opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top center;
+    pointer-events: none; transition: opacity .16s ease, transform .2s cubic-bezier(.34,1.4,.64,1);
+    max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .cs-wrap.open .cs-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .cs-option {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border: 0; border-radius: 10px; background: transparent;
+    color: #1F2329; font: 400 14px/1.4 Inter, -apple-system, sans-serif;
+    text-align: left; cursor: pointer; transition: background-color .12s ease, color .12s ease;
+  }
+  .cs-option:hover, .cs-option.active { background: #F1F5F9; }
+  .cs-option.selected { background: #E8F0FE; color: #1557B0; font-weight: 600; }
+  .cs-option.selected:hover, .cs-option.selected.active { background: #DCE9FD; }
+  .cs-check { flex: none; color: #1A73E8; opacity: 0; transform: scale(.6); transition: opacity .14s ease, transform .18s cubic-bezier(.34,1.56,.64,1); }
+  .cs-option.selected .cs-check { opacity: 1; transform: scale(1); }
+  @media (max-width: 639px) { .cs-btn, .cs-option { font-size: 15px; } }
 </style>
 </head>
 <body class="antialiased">
@@ -614,6 +663,117 @@ async function refresh() {
 
 document.getElementById('invIssue').value = new Date().toISOString().slice(0, 10);
 refresh().catch(e => showMessage(e.message, false));
+</script>
+
+<script>
+/* 自定义下拉增强：菜单圆角化，原生 select 继续负责取值与 change 事件 */
+(function () {
+  const chevron = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  const check = '<svg class="cs-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  const wraps = [];
+
+  function closeAll(except) {
+    wraps.forEach(w => { if (w !== except) { w.classList.remove('open'); w.querySelector('.cs-btn').setAttribute('aria-expanded', 'false'); } });
+  }
+
+  document.querySelectorAll('select').forEach(sel => {
+    const wasRequired = sel.required;
+    sel.required = false;
+    const wrap = document.createElement('div');
+    wrap.className = 'cs-wrap';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    sel.classList.add('cs-native');
+    sel.setAttribute('aria-hidden', 'true');
+    sel.tabIndex = -1;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cs-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    if (sel.id) btn.setAttribute('aria-labelledby', sel.id + '-label');
+    btn.innerHTML = '<span class="cs-label"></span><span class="cs-chevron">' + chevron + '</span>';
+    const menu = document.createElement('div');
+    menu.className = 'cs-menu';
+    menu.setAttribute('role', 'listbox');
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
+    wraps.push(wrap);
+
+    const label = btn.querySelector('.cs-label');
+    function sync() {
+      const opt = sel.options[sel.selectedIndex];
+      label.textContent = opt ? opt.textContent : '';
+      menu.querySelectorAll('.cs-option').forEach((el, i) => {
+        el.classList.toggle('selected', i === sel.selectedIndex);
+        el.setAttribute('aria-selected', i === sel.selectedIndex ? 'true' : 'false');
+      });
+    }
+    function rebuild() {
+      menu.innerHTML = '';
+      Array.from(sel.options).forEach((opt, i) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'cs-option';
+        item.setAttribute('role', 'option');
+        item.innerHTML = '<span></span>' + check;
+        item.querySelector('span').textContent = opt.textContent;
+        item.addEventListener('click', () => choose(i));
+        item.addEventListener('mouseenter', () => setActive(i));
+        menu.appendChild(item);
+      });
+      sync();
+    }
+    function setActive(i) {
+      menu.querySelectorAll('.cs-option').forEach((el, j) => el.classList.toggle('active', i === j));
+    }
+    function choose(i) {
+      if (sel.selectedIndex !== i) {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      sync();
+      closeAll(null);
+      btn.focus();
+    }
+    function open() {
+      rebuild();
+      closeAll(wrap);
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      setActive(sel.selectedIndex);
+    }
+    btn.addEventListener('click', () => wrap.classList.contains('open') ? closeAll(null) : open());
+    btn.addEventListener('keydown', e => {
+      const items = menu.querySelectorAll('.cs-option');
+      let active = Array.from(items).findIndex(el => el.classList.contains('active'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!wrap.classList.contains('open')) { open(); return; }
+        active = e.key === 'ArrowDown' ? Math.min(active + 1, items.length - 1) : Math.max(active - 1, 0);
+        setActive(active);
+        items[active] && items[active].scrollIntoView({ block: 'nearest' });
+      } else if ((e.key === 'Enter' || e.key === ' ') && wrap.classList.contains('open') && active >= 0) {
+        e.preventDefault(); choose(active);
+      } else if (e.key === 'Escape') { closeAll(null); }
+    });
+    sel.addEventListener('change', sync);
+    new MutationObserver(rebuild).observe(sel, { childList: true });
+    if (wasRequired && sel.form) {
+      sel.form.addEventListener('submit', e => {
+        if (!sel.value) { e.preventDefault(); e.stopImmediatePropagation(); open(); btn.focus(); }
+      }, true);
+    }
+    const lab = sel.id && document.querySelector('label[for="' + sel.id + '"]');
+    if (lab) lab.addEventListener('click', e => { e.preventDefault(); btn.focus(); });
+    rebuild();
+    setInterval(sync, 400);
+  });
+
+  document.addEventListener('click', e => { if (!e.target.closest('.cs-wrap')) closeAll(null); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(null); });
+})();
 </script>
 </body>
 </html>
