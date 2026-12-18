@@ -75,13 +75,14 @@ tailwind.config = {
     box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.14);
   }
 
-  /* 统一日期框内部各段落字号与间距 */
+  /* 統一日期輸入框內部各段落字體大小與字重 */
   input[type="date"]::-webkit-datetime-edit,
   input[type="date"]::-webkit-datetime-edit-fields-wrapper,
   input[type="date"]::-webkit-datetime-edit-text,
   input[type="date"]::-webkit-datetime-edit-month-field,
   input[type="date"]::-webkit-datetime-edit-day-field,
   input[type="date"]::-webkit-datetime-edit-year-field {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     font-weight: 400;
     padding: 0 1px;
@@ -93,6 +94,7 @@ tailwind.config = {
   }
 
   input::placeholder, textarea::placeholder {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     font-weight: 400;
     color: #9AA0A6;
@@ -120,7 +122,7 @@ tailwind.config = {
     box-shadow: 0 4px 12px rgba(16, 24, 40, 0.05);
   }
 
-  /* 手机端优化 */
+  /* 手機端適配 */
   @media (max-width: 639px) {
     .card {
       padding: 18px !important;
@@ -248,7 +250,7 @@ tailwind.config = {
     <div class="inline-flex items-center gap-2.5 bg-white border border-gBorder rounded-full pl-4 pr-2 py-1.5 shadow-sm">
       <label for="reserveRate" class="!m-0 text-xs font-semibold text-gSubtext">Tax reserve</label>
       <div class="flex items-center gap-1">
-        <input id="reserveRate" type="number" min="0" max="80" value="30" class="!w-16 !py-1 !px-2.5 !rounded-full !text-center !text-sm !font-semibold tabular !bg-gSurface !border-gBorder">
+        <input id="reserveRate" type="number" min="0" max="80" value="30" class="!w-16 !py-1.5 !px-2.5 !rounded-full !text-center !text-sm !font-semibold tabular !bg-gSurface !border-gBorder">
         <span class="text-xs font-semibold text-gSubtext pr-1.5">%</span>
       </div>
     </div>
@@ -265,12 +267,11 @@ tailwind.config = {
 
       <label for="invClient">Client</label>
       <select id="invClient" required></select>
-      <div id="vatHint" class="hidden mt-2.5 px-3 py-2 rounded-lg bg-gBlueTint/60 border border-gBlue/15 text-xs text-gBlue leading-relaxed"></div>
+      <div id="vatHint" class="hidden mt-2.5 px-3.5 py-2.5 rounded-xl bg-gBlueTint/60 border border-gBlue/15 text-xs text-gBlue leading-relaxed"></div>
 
       <label for="invDescription">Description</label>
       <input id="invDescription" placeholder="Consulting services, December">
 
-      <!-- New invoice 内双列区块 -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
           <label for="invAmount">Amount excl. VAT</label>
@@ -281,7 +282,12 @@ tailwind.config = {
           <select id="invCurrency"><option>SEK</option><option>EUR</option><option>USD</option></select>
         </div>
       </div>
-      
+
+      <div id="fxRow" class="hidden">
+        <label for="invFx">Exchange rate (SEK per 1 <span id="fxCurrency">EUR</span>)</label>
+        <input id="invFx" type="number" step="0.0001" min="0" placeholder="11.35" class="tabular">
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div><label for="invIssue">Issue date</label><input id="invIssue" type="date" required></div>
         <div><label for="invDue">Due date</label><input id="invDue" type="date"></div>
@@ -290,7 +296,7 @@ tailwind.config = {
       <label for="invStatus">Status</label>
       <select id="invStatus"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option></select>
 
-      <button class="w-full mt-6 py-3 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">
+      <button class="w-full mt-6 py-3.5 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">
         Create invoice
       </button>
       <p class="text-[11.5px] text-gSubtext mt-3.5 leading-relaxed">VAT treatment is resolved from the client's country, type and VAT ID. This is bookkeeping assistance, not tax advice.</p>
@@ -317,19 +323,18 @@ tailwind.config = {
       <label for="cliEmail">Email</label>
       <input id="cliEmail" type="email" placeholder="billing@client.com">
 
-  <!-- New client 内三列区块 -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-    <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required class="uppercase"></div>
-    <div><label for="cliType">Type</label>
-      <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
-    <div><label for="cliCurrency">Currency</label>
-      <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
-  </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div><label for="cliCountry">Country</label><input id="cliCountry" maxlength="2" value="DE" required class="uppercase"></div>
+        <div><label for="cliType">Type</label>
+          <select id="cliType"><option>B2B</option><option>B2C</option></select></div>
+        <div><label for="cliCurrency">Currency</label>
+          <select id="cliCurrency"><option>EUR</option><option>SEK</option><option>USD</option></select></div>
+      </div>
 
       <label for="cliVat">VAT ID (for EU reverse charge)</label>
       <input id="cliVat" placeholder="DE123456789">
 
-      <button class="w-full mt-6 py-3 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">
+      <button class="w-full mt-6 py-3.5 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">
         Add client
       </button>
     </form>
@@ -447,7 +452,7 @@ async function loadClients() {
           ${c.vat_preview ? `<div class="text-xs text-gBlue/90 mt-1">${esc(c.vat_preview.note)}</div>` : ''}
         </div>
       </div>
-      <button data-delete-client="${c.id}" class="px-3 py-1.5 rounded-full text-xs font-medium text-gRed bg-gRedTint/70 hover:bg-gRedTint transition shrink-0">Delete</button>
+      <button data-delete-client="${c.id}" class="px-3.5 py-1.5 rounded-full text-xs font-medium text-gRed bg-gRedTint/70 hover:bg-gRedTint transition shrink-0">Delete</button>
     </div>`).join('')
     : `<div class="py-10 text-center rounded-xl border border-dashed border-gBorder bg-gSurface/50">
          <div class="text-sm font-medium text-gText">No clients yet</div>
@@ -573,3 +578,4 @@ refresh().catch(e => showMessage(e.message, false));
 </script>
 </body>
 </html>
+```[cite: 1, 2, 3]
