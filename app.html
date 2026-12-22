@@ -235,6 +235,11 @@ tailwind.config = {
   .cs-check { flex: none; color: #1A73E8; opacity: 0; transform: scale(.6); transition: opacity .14s ease, transform .18s cubic-bezier(.34,1.56,.64,1); }
   .cs-option.selected .cs-check { opacity: 1; transform: scale(1); }
   @media (max-width: 639px) { .cs-btn, .cs-option { font-size: 15px; } }
+  html, body { overflow-x: hidden; }
+  @media (max-width: 639px) {
+    main { padding-left: 16px !important; padding-right: 16px !important; }
+    header .max-w-6xl { padding-left: 16px !important; padding-right: 16px !important; }
+  }
 </style>
 </head>
 <body class="antialiased">
@@ -249,7 +254,7 @@ tailwind.config = {
         </svg>
       </div>
       <span class="font-sans text-[17px] font-bold tracking-tight text-gText truncate">SveaLedger</span>
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gGreenTint text-gGreen border border-gGreen/15 shrink-0">
+      <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gGreenTint text-gGreen border border-gGreen/15 shrink-0">
         <span class="w-1.5 h-1.5 rounded-full bg-gGreen"></span>
         Public Beta
       </span>
@@ -257,7 +262,7 @@ tailwind.config = {
 
     <div class="flex items-center gap-2 sm:gap-3 text-sm shrink-0">
       <span id="userEmail" class="hidden md:inline-flex items-center px-3 py-1 rounded-full bg-gSurface border border-gBorder text-xs font-medium text-gSubtext max-w-[220px] truncate"></span>
-      <a href="dashboard.html" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-gSubtext hover:text-gText hover:bg-gSurface transition">
+      <a href="dashboard.html" class="hidden sm:inline-block px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-gSubtext hover:text-gText hover:bg-gSurface transition whitespace-nowrap">
         Classic dashboard
       </a>
       <button id="signOutBtn" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-gBlue bg-gBlueTint/60 hover:bg-gBlueTint transition">
@@ -330,13 +335,13 @@ tailwind.config = {
 
   <!-- Segmented Tab Bar + Reserve Rate -->
   <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-    <div class="inline-flex p-1 rounded-full bg-white border border-gBorder shadow-sm">
-      <button data-tab="invoices" class="tab-btn px-5 py-2 rounded-full text-sm font-semibold bg-gBlue text-white shadow-pill transition">Invoices</button>
-      <button data-tab="clients" class="tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition">Clients</button>
-      <button data-tab="expenses" class="tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition">Expenses</button>
+    <div class="inline-flex max-w-full overflow-x-auto p-1 rounded-full bg-white border border-gBorder shadow-sm">
+      <button data-tab="invoices" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-semibold bg-gBlue text-white shadow-pill transition">Invoices</button>
+      <button data-tab="clients" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition">Clients</button>
+      <button data-tab="expenses" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition">Expenses</button>
     </div>
 
-    <button id="exportBtn" class="px-5 py-2.5 rounded-full text-sm font-semibold bg-white border border-gBorder text-gText hover:bg-gSurface transition shadow-sm">Export for accountant (CSV)</button>
+    <button id="exportBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-full text-sm font-semibold bg-white border border-gBorder text-gText hover:bg-gSurface transition shadow-sm">Export for accountant (CSV)</button>
     <div class="inline-flex items-center gap-2.5 bg-white border border-gBorder rounded-full pl-4 pr-2 py-1.5 shadow-sm">
       <label for="reserveRate" class="!m-0 text-xs font-semibold text-gSubtext">Tax reserve</label>
       <div class="flex items-center gap-1">
@@ -517,8 +522,8 @@ document.getElementById('signOutBtn').addEventListener('click', signOut);
 
 document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('.tab-btn').forEach(b => b.className =
-    'tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition');
-  btn.className = 'tab-btn px-5 py-2 rounded-full text-sm font-semibold bg-gBlue text-white shadow-pill transition';
+    'tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition');
+  btn.className = 'tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-semibold bg-gBlue text-white shadow-pill transition';
   ['invoices','clients','expenses'].forEach(t =>
     document.getElementById('tab-' + t).classList.toggle('hidden', btn.dataset.tab !== t));
 }));
