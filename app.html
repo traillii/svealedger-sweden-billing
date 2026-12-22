@@ -333,8 +333,10 @@ tailwind.config = {
     <div class="inline-flex p-1 rounded-full bg-white border border-gBorder shadow-sm">
       <button data-tab="invoices" class="tab-btn px-5 py-2 rounded-full text-sm font-semibold bg-gBlue text-white shadow-pill transition">Invoices</button>
       <button data-tab="clients" class="tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition">Clients</button>
+      <button data-tab="expenses" class="tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition">Expenses</button>
     </div>
 
+    <button id="exportBtn" class="px-5 py-2.5 rounded-full text-sm font-semibold bg-white border border-gBorder text-gText hover:bg-gSurface transition shadow-sm">Export for accountant (CSV)</button>
     <div class="inline-flex items-center gap-2.5 bg-white border border-gBorder rounded-full pl-4 pr-2 py-1.5 shadow-sm">
       <label for="reserveRate" class="!m-0 text-xs font-semibold text-gSubtext">Tax reserve</label>
       <div class="flex items-center gap-1">
@@ -439,6 +441,41 @@ tailwind.config = {
       <div id="clientList" class="space-y-3"></div>
     </div>
   </section>
+
+  <!-- Expenses View -->
+  <section id="tab-expenses" class="hidden grid lg:grid-cols-5 gap-6 items-start">
+    <form id="expenseForm" class="lg:col-span-2 card p-6">
+      <h2 class="font-sans text-lg font-bold text-gText mb-1">New expense</h2>
+      <p class="text-xs text-gSubtext mb-2">Input VAT offsets the VAT you collected; expenses reduce the tax-reserve base.</p>
+      <label for="expDescription">Description</label>
+      <input id="expDescription" required placeholder="Accounting software subscription">
+      <label for="expCategory">Category</label>
+      <select id="expCategory"><option>Software</option><option>Hardware</option><option>Office</option><option>Travel</option><option>Marketing</option><option>Professional services</option><option>Bank fees</option><option>Other</option></select>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div><label for="expAmount">Amount excl. VAT</label>
+        <input id="expAmount" type="number" step="0.01" min="0" required placeholder="500" class="tabular"></div>
+        <div><label for="expCurrency">Currency</label>
+        <select id="expCurrency"><option>SEK</option><option>EUR</option><option>USD</option></select></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div><label for="expVatRate">VAT rate %</label>
+        <select id="expVatRate"><option value="25">25%</option><option value="12">12%</option><option value="6">6%</option><option value="0">0%</option></select></div>
+        <div><label for="expDate">Date</label><input id="expDate" type="date" required></div>
+      </div>
+      <div id="expFxRow" class="hidden">
+        <label for="expFx">Exchange rate (SEK per 1 <span id="expFxCurrency">EUR</span>)</label>
+        <input id="expFx" type="number" step="0.0001" min="0" placeholder="11.35" class="tabular">
+      </div>
+      <button class="w-full mt-6 py-3.5 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">Add expense</button>
+    </form>
+    <div class="lg:col-span-3 card p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-sans text-lg font-bold text-gText">Expenses</h2>
+        <span id="expenseCountBadge" class="text-xs font-medium text-gSubtext bg-gSurface border border-gBorder px-2.5 py-0.5 rounded-full">0 total</span>
+      </div>
+      <div id="expenseList" class="space-y-3"></div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -448,6 +485,7 @@ if (!token) window.location.href = 'login.html';
 document.getElementById('userEmail').textContent = email;
 
 let clients = [];
+let invoicesCache = [];
 const sek = n => new Intl.NumberFormat('sv-SE', { style:'currency', currency:'SEK' }).format(n || 0);
 const money = (n, c) => new Intl.NumberFormat('sv-SE', { style:'currency', currency:c }).format(n || 0);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -481,8 +519,8 @@ document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click
   document.querySelectorAll('.tab-btn').forEach(b => b.className =
     'tab-btn px-5 py-2 rounded-full text-sm font-medium text-gSubtext hover:text-gText transition');
   btn.className = 'tab-btn px-5 py-2 rounded-full text-sm font-semibold bg-gBlue text-white shadow-pill transition';
-  document.getElementById('tab-invoices').classList.toggle('hidden', btn.dataset.tab !== 'invoices');
-  document.getElementById('tab-clients').classList.toggle('hidden', btn.dataset.tab !== 'clients');
+  ['invoices','clients','expenses'].forEach(t =>
+    document.getElementById('tab-' + t).classList.toggle('hidden', btn.dataset.tab !== t));
 }));
 
 async function loadSummary() {
@@ -491,7 +529,7 @@ async function loadSummary() {
   document.getElementById('sumSafe').textContent = sek(summary.safe_to_spend_sek);
   document.getElementById('sumReserve').textContent = sek(summary.total_reserve_sek);
   document.getElementById('sumReserveDetail').textContent =
-    `VAT ${sek(summary.vat_collected_sek)} + prelim. tax ${sek(summary.preliminary_tax_reserve_sek)} (${summary.reserve_rate_percent}%)`;
+    `Net VAT ${sek(summary.net_vat_sek ?? summary.vat_collected_sek)} + prelim. tax ${sek(summary.preliminary_tax_reserve_sek)} (${summary.reserve_rate_percent}%)`;
   document.getElementById('sumPaid').textContent = sek(summary.paid_ex_vat_sek);
   document.getElementById('sumCounts').textContent =
     `${summary.counts.paid} paid · ${summary.counts.sent} sent · ${summary.counts.draft} draft`;
@@ -568,6 +606,7 @@ const statusStyle = {
 
 async function loadInvoices() {
   const data = await api('/api/invoices');
+  invoicesCache = data.invoices;
   const list = document.getElementById('invoiceList');
   document.getElementById('invoiceCountBadge').textContent = `${data.invoices.length} total`;
 
@@ -593,14 +632,14 @@ async function loadInvoices() {
           </span>
         </div>
       </div>
-      ${(inv.status === 'draft' || inv.status === 'sent') ? `
       <div class="flex items-center gap-2 mt-3.5 pt-3 border-t border-gBorder/70">
+        <button data-pdf="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gSurface border border-gBorder text-gText hover:bg-gBlueTint hover:text-gBlue transition">PDF</button>
         ${inv.status === 'draft' ? `
           <button data-status="sent" data-id="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gBlueTint text-gBlue hover:bg-gBlue hover:text-white transition">Mark sent</button>
           <button data-delete-invoice="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gRedTint/80 text-gRed hover:bg-gRed hover:text-white transition">Delete</button>` : ''}
         ${inv.status === 'sent' ? `
           <button data-status="paid" data-id="${inv.id}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gGreenTint text-gGreen hover:bg-gGreen hover:text-white transition">Mark paid</button>` : ''}
-      </div>` : ''}
+      </div>
     </div>`;
   }).join('')
     : `<div class="py-10 text-center rounded-xl border border-dashed border-gBorder bg-gSurface/50">
@@ -615,6 +654,8 @@ async function loadInvoices() {
         showMessage('Invoice updated.'); await refresh(); }
       catch (e) { showMessage(e.message, false); }
     }));
+  list.querySelectorAll('[data-pdf]').forEach(btn =>
+    btn.addEventListener('click', () => printInvoice(Number(btn.dataset.pdf))));
   list.querySelectorAll('[data-delete-invoice]').forEach(btn =>
     btn.addEventListener('click', async () => {
       try { await api('/api/invoices?id=' + btn.dataset.deleteInvoice, { method: 'DELETE' });
@@ -675,13 +716,117 @@ document.getElementById('invoiceForm').addEventListener('submit', async (e) => {
   } catch (err) { showMessage(err.message, false); }
 });
 
+
+function printInvoice(id) {
+  const inv = invoicesCache.find(i => i.id === id);
+  if (!inv) return;
+  const client = clients.find(c => c.id === inv.client_id) || {};
+  const w = window.open('', '_blank');
+  const row = (k, v) => `<tr><td style="padding:4px 0;color:#5F6368">${k}</td><td style="padding:4px 0;text-align:right;font-weight:600">${v}</td></tr>`;
+  w.document.write(`<!DOCTYPE html><html><head><title>${esc(inv.number)}</title>
+  <style>body{font-family:Inter,Arial,sans-serif;color:#202124;max-width:720px;margin:48px auto;padding:0 24px}
+  h1{font-size:28px;margin:0} table{width:100%;border-collapse:collapse;margin-top:24px}
+  .total{border-top:2px solid #202124;font-size:18px} @media print{button{display:none}}</style></head><body>
+  <div style="display:flex;justify-content:space-between;align-items:start">
+    <div><h1>Invoice ${esc(inv.number)}</h1><div style="color:#5F6368;margin-top:6px">SveaLedger</div></div>
+    <div style="text-align:right;color:#5F6368">Issue date: ${esc(inv.issue_date)}${inv.due_date ? '<br>Due date: ' + esc(inv.due_date) : ''}</div>
+  </div>
+  <div style="margin-top:32px"><div style="color:#5F6368;font-size:12px;text-transform:uppercase;letter-spacing:.05em">Billed to</div>
+  <div style="font-weight:700;font-size:17px;margin-top:4px">${esc(inv.client_name)}</div>
+  <div style="color:#5F6368">${esc(client.country || '')}${client.vat_id ? ' · VAT ' + esc(client.vat_id) : ''}</div></div>
+  <table>
+    <tr><td style="padding:10px 0;border-bottom:1px solid #DADCE0">${esc(inv.description || 'Services')}</td>
+    <td style="padding:10px 0;border-bottom:1px solid #DADCE0;text-align:right">${money(inv.amount_ex_vat, inv.currency)}</td></tr>
+    ${row('Amount excl. VAT', money(inv.amount_ex_vat, inv.currency))}
+    ${row('VAT ' + inv.vat_rate + '%', money(inv.vat_amount, inv.currency))}
+    <tr class="total"><td style="padding:10px 0">Total due</td><td style="padding:10px 0;text-align:right">${money(inv.total, inv.currency)}</td></tr>
+    ${inv.currency !== 'SEK' ? row('Total in SEK (rate ' + inv.exchange_rate + ')', sek(inv.total_sek)) : ''}
+  </table>
+  ${inv.invoice_note ? `<p style="color:#5F6368;margin-top:24px">${esc(inv.invoice_note)}</p>` : ''}
+  <button onclick="window.print()" style="margin-top:32px;padding:12px 28px;border-radius:999px;border:0;background:#1A73E8;color:#fff;font-weight:600;cursor:pointer">Save as PDF</button>
+  </body></html>`);
+  w.document.close();
+}
+
+async function loadExpenses() {
+  const data = await api('/api/expenses');
+  document.getElementById('expenseCountBadge').textContent = `${data.expenses.length} total`;
+  document.getElementById('expenseList').innerHTML = data.expenses.length ? data.expenses.map(e => `
+    <div class="item-row flex items-center justify-between gap-4 p-4 rounded-xl border border-gBorder bg-white">
+      <div class="min-w-0">
+        <div class="font-semibold text-sm text-gText truncate">${esc(e.description)}</div>
+        <div class="text-xs text-gSubtext mt-0.5">${esc(e.category)} · ${e.expense_date} · VAT ${e.vat_rate}%</div>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="text-right">
+          <div class="font-sans font-bold text-sm text-gText tabular">${money(e.total, e.currency)}</div>
+          <div class="text-[11.5px] text-gSubtext tabular">${sek(e.total_sek)} · input VAT ${sek(e.vat_sek)}</div>
+        </div>
+        <button data-delete-expense="${e.id}" class="px-3.5 py-1.5 rounded-full text-xs font-medium text-gRed bg-gRedTint/70 hover:bg-gRedTint transition">Delete</button>
+      </div>
+    </div>`).join('')
+    : `<div class="py-10 text-center rounded-xl border border-dashed border-gBorder bg-gSurface/50">
+         <div class="text-sm font-medium text-gText">No expenses yet</div>
+         <div class="text-xs text-gSubtext mt-1">Add expenses to offset VAT and sharpen the tax reserve.</div>
+       </div>`;
+  document.querySelectorAll('[data-delete-expense]').forEach(btn =>
+    btn.addEventListener('click', async () => {
+      try { await api('/api/expenses?id=' + btn.dataset.deleteExpense, { method: 'DELETE' });
+        showMessage('Expense deleted.'); await refresh(); }
+      catch (e) { showMessage(e.message, false); }
+    }));
+}
+
+function toggleExpFx() {
+  const cur = document.getElementById('expCurrency').value;
+  document.getElementById('expFxRow').classList.toggle('hidden', cur === 'SEK');
+  document.getElementById('expFxCurrency').textContent = cur;
+}
+document.getElementById('expCurrency').addEventListener('change', toggleExpFx);
+
+document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/expenses', { method: 'POST', body: JSON.stringify({
+      description: document.getElementById('expDescription').value,
+      category: document.getElementById('expCategory').value,
+      amount_ex_vat: Number(document.getElementById('expAmount').value),
+      currency: document.getElementById('expCurrency').value,
+      vat_rate: Number(document.getElementById('expVatRate').value),
+      exchange_rate: Number(document.getElementById('expFx').value) || undefined,
+      expense_date: document.getElementById('expDate').value
+    })});
+    e.target.reset();
+    document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+    toggleExpFx();
+    showMessage('Expense added.');
+    await refresh();
+  } catch (err) { showMessage(err.message, false); }
+});
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  try {
+    const res = await fetch('/api/export', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) throw new Error('Export failed.');
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'svealedger-export.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showMessage('Accountant export downloaded.');
+  } catch (e) { showMessage(e.message, false); }
+});
+
 async function refresh() {
   await loadClients();
   await loadInvoices();
+  await loadExpenses();
   await loadSummary();
 }
 
 document.getElementById('invIssue').value = new Date().toISOString().slice(0, 10);
+document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
 refresh().catch(e => showMessage(e.message, false));
 </script>
 
