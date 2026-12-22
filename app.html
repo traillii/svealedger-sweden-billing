@@ -339,6 +339,7 @@ tailwind.config = {
       <button data-tab="invoices" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-semibold bg-gBlue text-white shadow-pill transition">Invoices</button>
       <button data-tab="clients" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition">Clients</button>
       <button data-tab="expenses" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition">Expenses</button>
+      <button data-tab="settings" class="tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition">Settings</button>
     </div>
 
     <button id="exportBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-full text-sm font-semibold bg-white border border-gBorder text-gText hover:bg-gSurface transition shadow-sm">Export for accountant (CSV)</button>
@@ -481,6 +482,43 @@ tailwind.config = {
       <div id="expenseList" class="space-y-3"></div>
     </div>
   </section>
+
+  <!-- Settings View -->
+  <section id="tab-settings" class="hidden grid lg:grid-cols-5 gap-6 items-start">
+    <form id="profileForm" class="lg:col-span-3 card p-6">
+      <h2 class="font-sans text-lg font-bold text-gText mb-1">Seller profile</h2>
+      <p class="text-xs text-gSubtext mb-2">Shown on every invoice PDF. Swedish invoices must state the seller, organisation number, VAT number and F-skatt status.</p>
+      <label for="proCompany">Company name</label>
+      <input id="proCompany" placeholder="Your Company AB">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div><label for="proOrg">Organisation number</label><input id="proOrg" placeholder="559000-0000"></div>
+        <div><label for="proVat">VAT number</label><input id="proVat" placeholder="SE559000000001"></div>
+      </div>
+      <label for="proAddress">Address</label>
+      <input id="proAddress" placeholder="Street 1, 111 45 Stockholm, Sweden">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div><label for="proEmail">Email</label><input id="proEmail" type="email" placeholder="hello@yourcompany.se"></div>
+        <div><label for="proPhone">Phone</label><input id="proPhone" placeholder="+46 70 000 00 00"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div><label for="proBankgiro">Bankgiro</label><input id="proBankgiro" placeholder="123-4567"></div>
+        <div><label for="proTerms">Payment terms (days)</label><input id="proTerms" type="number" min="0" max="180" value="30" class="tabular"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div><label for="proIban">IBAN (for foreign clients)</label><input id="proIban" placeholder="SE00 0000 0000 0000 0000 0000"></div>
+        <div><label for="proBic">BIC / SWIFT</label><input id="proBic" placeholder="HANDSESS"></div>
+      </div>
+      <label class="flex items-center gap-2.5 mt-5 cursor-pointer" style="margin-top:20px">
+        <input id="proFskatt" type="checkbox" checked style="width:18px;height:18px;padding:0">
+        <span class="text-sm font-medium text-gText">Approved for F-skatt (Godkänd för F-skatt)</span>
+      </label>
+      <button class="w-full mt-6 py-3.5 rounded-full bg-gBlue text-white text-sm font-semibold hover:bg-gBlueHover active:scale-[0.99] transition shadow-sm">Save profile</button>
+    </form>
+    <div class="lg:col-span-2 card p-6">
+      <h2 class="font-sans text-lg font-bold text-gText mb-2">Invoice completeness</h2>
+      <p class="text-xs text-gSubtext leading-relaxed">With the profile filled in, invoice PDFs include seller name and address, organisation and VAT numbers, F-skatt statement, payment details (Bankgiro / IBAN + BIC) and payment terms — the elements Swedish and EU rules require.</p>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -491,6 +529,7 @@ document.getElementById('userEmail').textContent = email;
 
 let clients = [];
 let invoicesCache = [];
+let sellerProfile = {};
 const sek = n => new Intl.NumberFormat('sv-SE', { style:'currency', currency:'SEK' }).format(n || 0);
 const money = (n, c) => new Intl.NumberFormat('sv-SE', { style:'currency', currency:c }).format(n || 0);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -524,7 +563,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click
   document.querySelectorAll('.tab-btn').forEach(b => b.className =
     'tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-medium text-gSubtext hover:text-gText transition');
   btn.className = 'tab-btn px-4 sm:px-5 py-2 rounded-full whitespace-nowrap text-sm font-semibold bg-gBlue text-white shadow-pill transition';
-  ['invoices','clients','expenses'].forEach(t =>
+  ['invoices','clients','expenses','settings'].forEach(t =>
     document.getElementById('tab-' + t).classList.toggle('hidden', btn.dataset.tab !== t));
 }));
 
@@ -733,7 +772,9 @@ function printInvoice(id) {
   h1{font-size:28px;margin:0} table{width:100%;border-collapse:collapse;margin-top:24px}
   .total{border-top:2px solid #202124;font-size:18px} @media print{button{display:none}}</style></head><body>
   <div style="display:flex;justify-content:space-between;align-items:start">
-    <div><h1>Invoice ${esc(inv.number)}</h1><div style="color:#5F6368;margin-top:6px">SveaLedger</div></div>
+    <div><h1>Invoice ${esc(inv.number)}</h1>
+    <div style="margin-top:10px;font-weight:700">${esc(sellerProfile.company_name || 'SveaLedger')}</div>
+    <div style="color:#5F6368;line-height:1.6">${sellerProfile.address ? esc(sellerProfile.address) + '<br>' : ''}${sellerProfile.org_number ? 'Org. nr ' + esc(sellerProfile.org_number) + '<br>' : ''}${sellerProfile.vat_id ? 'VAT ' + esc(sellerProfile.vat_id) + '<br>' : ''}${sellerProfile.email ? esc(sellerProfile.email) : ''}${sellerProfile.phone ? ' · ' + esc(sellerProfile.phone) : ''}</div></div>
     <div style="text-align:right;color:#5F6368">Issue date: ${esc(inv.issue_date)}${inv.due_date ? '<br>Due date: ' + esc(inv.due_date) : ''}</div>
   </div>
   <div style="margin-top:32px"><div style="color:#5F6368;font-size:12px;text-transform:uppercase;letter-spacing:.05em">Billed to</div>
@@ -748,6 +789,11 @@ function printInvoice(id) {
     ${inv.currency !== 'SEK' ? row('Total in SEK (rate ' + inv.exchange_rate + ')', sek(inv.total_sek)) : ''}
   </table>
   ${inv.invoice_note ? `<p style="color:#5F6368;margin-top:24px">${esc(inv.invoice_note)}</p>` : ''}
+  <div style="margin-top:32px;padding-top:16px;border-top:1px solid #DADCE0;color:#3C4043;line-height:1.7;font-size:14px">
+    ${sellerProfile.bankgiro ? 'Bankgiro: <b>' + esc(sellerProfile.bankgiro) + '</b><br>' : ''}
+    ${sellerProfile.iban ? 'IBAN: <b>' + esc(sellerProfile.iban) + '</b>' + (sellerProfile.bic ? ' · BIC: <b>' + esc(sellerProfile.bic) + '</b>' : '') + '<br>' : ''}
+    Payment terms: ${sellerProfile.payment_terms_days ?? 30} days${sellerProfile.f_skatt ? ' · Godkänd för F-skatt' : ''}
+  </div>
   <button onclick="window.print()" style="margin-top:32px;padding:12px 28px;border-radius:999px;border:0;background:#1A73E8;color:#fff;font-weight:600;cursor:pointer">Save as PDF</button>
   </body></html>`);
   w.document.close();
@@ -823,10 +869,40 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
   } catch (e) { showMessage(e.message, false); }
 });
 
+
+async function loadProfile() {
+  const data = await api('/api/profile');
+  sellerProfile = data.profile || {};
+  const set = (id, v) => { document.getElementById(id).value = v ?? ''; };
+  set('proCompany', sellerProfile.company_name); set('proOrg', sellerProfile.org_number);
+  set('proVat', sellerProfile.vat_id); set('proAddress', sellerProfile.address);
+  set('proEmail', sellerProfile.email); set('proPhone', sellerProfile.phone);
+  set('proBankgiro', sellerProfile.bankgiro); set('proIban', sellerProfile.iban);
+  set('proBic', sellerProfile.bic); set('proTerms', sellerProfile.payment_terms_days ?? 30);
+  document.getElementById('proFskatt').checked = !!sellerProfile.f_skatt;
+}
+
+document.getElementById('profileForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const get = id => document.getElementById(id).value;
+  try {
+    const data = await api('/api/profile', { method: 'PUT', body: JSON.stringify({
+      company_name: get('proCompany'), org_number: get('proOrg'), vat_id: get('proVat'),
+      address: get('proAddress'), email: get('proEmail'), phone: get('proPhone'),
+      bankgiro: get('proBankgiro'), iban: get('proIban'), bic: get('proBic'),
+      f_skatt: document.getElementById('proFskatt').checked,
+      payment_terms_days: Number(get('proTerms')) || 30
+    })});
+    sellerProfile = data.profile;
+    showMessage('Seller profile saved. It now appears on invoice PDFs.');
+  } catch (err) { showMessage(err.message, false); }
+});
+
 async function refresh() {
   await loadClients();
   await loadInvoices();
   await loadExpenses();
+  await loadProfile();
   await loadSummary();
 }
 
