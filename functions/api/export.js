@@ -3,7 +3,7 @@ import { requireUser } from "./_auth.js";
 
 function csvCell(v) {
   const s = String(v ?? "");
-  return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
 export async function onRequestGet({ request, env }) {
@@ -23,22 +23,22 @@ export async function onRequestGet({ request, env }) {
   lines.push(["type","date","number_or_description","counterparty_or_category",
     "currency","amount_ex_vat","vat_rate_percent","vat_amount","total",
     "exchange_rate_sek","amount_ex_vat_sek","vat_sek","total_sek",
-    "status_or_note"].join(";"));
+    "status_or_note"].join(","));
   for (const i of invoices) {
     lines.push(["invoice", i.issue_date, i.number, i.client_name, i.currency,
       i.amount_ex_vat, i.vat_rate, i.vat_amount, i.total, i.exchange_rate,
       i.amount_ex_vat_sek, i.vat_sek, i.total_sek,
       i.status + (i.invoice_note ? " | " + i.invoice_note : "")]
-      .map(csvCell).join(";"));
+      .map(csvCell).join(","));
   }
   for (const e of expenses) {
     lines.push(["expense", e.expense_date, e.description, e.category, e.currency,
       e.amount_ex_vat, e.vat_rate, e.vat_amount, e.total, e.exchange_rate,
       e.amount_ex_vat_sek, e.vat_sek, e.total_sek, ""]
-      .map(csvCell).join(";"));
+      .map(csvCell).join(","));
   }
 
-  return new Response("\uFEFF" + lines.join("\n"), {
+  return new Response("\uFEFFsep=,\n" + lines.join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="svealedger-export.csv"',
